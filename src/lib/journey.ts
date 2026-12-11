@@ -111,5 +111,5 @@ export const milestoneReached = (run: number) => (MILESTONE_STREAKS as readonly 
 export type Stage = 'seed' | 'sprout' | 'sapling' | 'tree' | 'fruiting'
 export function gardenStage(level: number, month: Month): Stage {
   if (month === 'ramadan' || month === 'shawwal') return level >= 1 ? 'fruiting' : 'tree'
-  return (['seed', 'sprout', 'sapling', 'tree'] as const)[Math.min(Math.max(level, 0), 3)]
+  return (['seed', 'sprout', 'sapling', 'tree'] as const)[Math.min(Math.max(level, 0), 3)]! // index is clamped to 0..3
 }
