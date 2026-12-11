@@ -1,0 +1,17 @@
+// Cloudflare Workers with static assets only (no Worker code). _headers in dist/ is generated per mode
+// by build/security-headers.ts. Deploy with npm run deploy:preview / deploy:production.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "subul-ramadan",
+  "compatibility_date": "2026-12-11",
+  "send_metrics": false,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "env": {
+    "preview": {
+      "name": "subul-ramadan-preview"
+    }
+  }
+}

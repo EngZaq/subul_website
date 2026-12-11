@@ -80,6 +80,12 @@ export function securityHeaders(opts: SecurityHeadersOptions): Plugin {
   return {
     name: 'subul:security-headers',
     apply: 'build',
+    buildStart() {
+      // A real production deploy must ship analytics; a plain local/CI build may skip it.
+      if (process.env.SUBUL_DEPLOY === 'production' && !analyticsEnabled(opts)) {
+        throw new Error('Production deploy needs VITE_CF_BEACON_TOKEN in .env.production')
+      }
+    },
     transformIndexHtml() {
       if (!analyticsEnabled(opts)) return []
       // External file with a data attribute: allowed by the CSP, no inline script.

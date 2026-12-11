@@ -11,7 +11,9 @@
     "test": "vitest run",
     "lint": "eslint .",
     "build:preview": "tsc -b && vite build --mode preview",
-    "build:production": "tsc -b && vite build --mode production"
+    "build:production": "tsc -b && vite build --mode production",
+    "deploy:preview": "npm run build:preview && wrangler deploy --env preview",
+    "deploy:production": "SUBUL_DEPLOY=production npm run build:production && wrangler deploy"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
