@@ -8,3 +8,5 @@ dist/
 supabase/.temp/
 playwright-report/
 test-results/
+.wrangler/
+dev-dist/
