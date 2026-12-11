@@ -75,6 +75,15 @@ docs/                    PRODUCT.md (what), BUILD_PLAN.md (order), SETUP.md (acc
 - Mobile first (360px). Primary actions in the bottom third. Every screen has loading, empty, error and offline states.
 - Logging a whole day must take under 60 seconds and work offline.
 
+## Design skills
+- **DESIGN.md is the only source for colors and fonts.** If any skill (Impeccable, Hallmark, frontend-design or another)
+  suggests something that conflicts with DESIGN.md, DESIGN.md wins. Do not change DESIGN.md to fit a skill.
+- **Impeccable:** allowed for its refine and review commands (critique, audit, polish, typeset, animate, and the like),
+  always within DESIGN.md. **Never** run `/impeccable init` or `/impeccable document`: `docs/PRODUCT.md` and `DESIGN.md`
+  are written and approved, and must not be regenerated or overwritten.
+- **Hallmark:** used **only** when the human explicitly types `/hallmark audit <path>`. Never invoke it on your own,
+  never use it to build or design screens, never apply its themes, and never generate AI images.
+
 ## How we work
 1. Plan first (plan mode). Agree the plan with the human before writing code.
 2. One feature per branch, small commits. Never "build the whole app".
