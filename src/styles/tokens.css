@@ -1,0 +1,43 @@
+/*
+ * DESIGN.md tokens, verbatim. DESIGN.md is the only source of truth for these values:
+ * change DESIGN.md first, then this file. src/styles/tokens.test.ts checks contrast.
+ */
+:root {
+  color-scheme: light dark;
+
+  --ink: #133e6d;
+  --text: #1d2f45;
+  --muted: #52667c;
+  --paper: #f2f1ea;
+  --surface: #ffffff;
+  --line: #dfddd0;
+  --sky: #89c6d1;
+  --growth: #1f7a4d;
+  --growth-soft: #e4f1e8;
+  --gold: #b8862b;
+  --gold-soft: #f7edd8;
+  --danger: #a63a2b;
+
+  /* Motion */
+  --duration-tap: 150ms;
+  --duration-state: 250ms;
+  --duration-celebrate: 600ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8eef5;
+    --text: #e6e9ee;
+    --muted: #9aa8b8;
+    --paper: #0f1b2a;
+    --surface: #16263a;
+    --line: #26384e;
+    --sky: #5fa9b6;
+    --growth: #4cb383;
+    --growth-soft: #173528;
+    --gold: #d9ae57;
+    --gold-soft: #3a2e17;
+    --danger: #e07a6a;
+  }
+}
