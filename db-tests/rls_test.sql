@@ -1,0 +1,141 @@
+-- Security tests for the schema. Every block must pass; any failure stops the script.
+-- Run locally:  ./db-tests/run.sh
+\set A  '''aaaaaaaa-0000-0000-0000-000000000001'''
+\set B  '''bbbbbbbb-0000-0000-0000-000000000002'''
+\set M  '''cccccccc-0000-0000-0000-000000000003'''
+\set F  '''dddddddd-0000-0000-0000-000000000004'''
+\set AD '''eeeeeeee-0000-0000-0000-000000000005'''
+
+insert into auth.users (id) values (:A), (:B), (:M), (:F), (:AD);
+
+create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  execute 'set role authenticated';
+end $$;
+
+create or replace function pg_temp.expect_fail(sql text, label text) returns void language plpgsql as $$
+begin
+  begin
+    execute sql;
+  exception when others then
+    raise notice 'PASS (blocked as expected): % -> %', label, sqlerrm;
+    return;
+  end;
+  raise exception 'FAIL: % was allowed', label;
+end $$;
+
+create or replace function pg_temp.expect_count(sql text, n integer, label text) returns void language plpgsql as $$
+declare got integer;
+begin
+  execute 'select count(*) from (' || sql || ') s' into got;
+  if got <> n then raise exception 'FAIL: % returned % rows, expected %', label, got, n; end if;
+  raise notice 'PASS: % (% rows)', label, got;
+end $$;
+
+-- 1) Everyone creates their own profile; nobody can create someone else's or make themselves admin.
+select pg_temp.as_user(:A);
+insert into public.profiles (id, display_name, gender, whatsapp) values (:A, 'أحمد', 'male', '0791234567');
+select pg_temp.expect_fail($$insert into public.profiles (id, display_name, gender, whatsapp) values ('bbbbbbbb-0000-0000-0000-000000000002', 'دخيل', 'male', '0791111111')$$, 'create a profile for another user');
+select pg_temp.expect_fail($$update public.profiles set role = 'admin' where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'participant promotes self to admin');
+select pg_temp.expect_fail($$update public.profiles set group_id = gen_random_uuid() where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'participant moves self to a group');
+reset role;
+select pg_temp.as_user(:B);  select pg_temp.expect_fail($$insert into public.profiles (id, display_name, gender) values ('bbbbbbbb-0000-0000-0000-000000000002', 'بلال', 'male')$$, 'sign up without a WhatsApp number'); insert into public.profiles (id, display_name, gender, whatsapp, whatsapp_visible_to_mentor) values (:B, 'بلال', 'male', '0797654321', true); reset role;
+select pg_temp.as_user(:M);  insert into public.profiles (id, display_name, gender, whatsapp) values (:M, 'مشرف', 'male', '0790000001'); reset role;
+select pg_temp.as_user(:F);  insert into public.profiles (id, display_name, gender, whatsapp) values (:F, 'فاطمة', 'female', '0790000002'); reset role;
+select pg_temp.as_user(:AD); insert into public.profiles (id, display_name, gender, whatsapp) values (:AD, 'مسؤول', 'male', '0790000003'); reset role;
+
+-- Bootstrap the first admin from the dashboard (service role), never from the app.
+update public.profiles set role = 'admin' where id = :AD;
+
+-- 2) Admin builds a men's group led by M with A and B. A woman cannot be put in it.
+select pg_temp.as_user(:AD);
+insert into public.habits (id, name_ar, approved) values ('quran', 'القرآن', true), ('leave_habit', 'عادة أتركها', true) on conflict (id) do update set approved = true;
+update public.habits set is_private = true where id = 'leave_habit';
+insert into public.groups (id, name, gender) values ('11111111-0000-0000-0000-000000000001', 'مجموعة الفجر', 'male');
+select public.admin_set_member(:M, '11111111-0000-0000-0000-000000000001', 'mentor');
+update public.groups set mentor_id = :M where id = '11111111-0000-0000-0000-000000000001';
+select public.admin_set_member(:A, '11111111-0000-0000-0000-000000000001', 'participant');
+select public.admin_set_member(:B, '11111111-0000-0000-0000-000000000001', 'participant');
+select pg_temp.expect_fail($$select public.admin_set_member('dddddddd-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', 'participant')$$, 'put a sister in a brothers group');
+insert into public.collective_goals (id, title_ar, unit_ar, target, daily_cap) values ('khatma', 'ختمة جماعية', 'صفحة', 100000, 40) on conflict (id) do update set active = true;
+reset role;
+
+-- 3) A logs today. Writing a week ago is refused. A cannot see B's logs.
+select pg_temp.as_user(:A);
+insert into public.prayer_logs (user_id, day, prayer, status) values (:A, public.local_today(:A), 'fajr', 'on_time');
+insert into public.prayer_logs (user_id, day, prayer, status) values (:A, public.local_today(:A) - 1, 'isha', 'late');
+insert into public.user_habits (user_id, habit_id, level) values (:A, 'quran', 1), (:A, 'leave_habit', 0);
+insert into public.habit_logs (user_id, day, habit_id, level_done) values (:A, public.local_today(:A), 'quran', 1);
+insert into public.journal_entries (user_id, kind, body) values (:A, 'secret_deed', 'صدقة لا يعلمها أحد');
+select pg_temp.expect_fail($$insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', current_date - 7, 'asr', 'on_time')$$, 'back-fill a week ago');
+select pg_temp.expect_fail($$insert into public.prayer_logs (user_id, day, prayer, status) values ('bbbbbbbb-0000-0000-0000-000000000002', current_date, 'asr', 'missed')$$, 'write a log for someone else');
+select pg_temp.expect_fail($$insert into public.goal_contributions (user_id, goal_id, day, amount) values ('aaaaaaaa-0000-0000-0000-000000000001', 'khatma', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 5000)$$, 'inflate the collective counter');
+insert into public.goal_contributions (user_id, goal_id, day, amount) values (:A, 'khatma', public.local_today(:A), 20);
+select pg_temp.expect_count($$select 1 from public.day_logs where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 2, 'logs mark the day as active');
+select pg_temp.expect_fail($$insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 'asr', 'excused')$$, 'brother marks excused');
+select pg_temp.expect_fail($$insert into public.user_habits (user_id, habit_id) values ('aaaaaaaa-0000-0000-0000-000000000001', 'qiyam')$$, 'add a habit the reviewer has not approved');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (:A, 'https://push.example/abc', 'k', 'a');
+reset role;
+
+select pg_temp.as_user(:B);
+select pg_temp.expect_count($$select * from public.prayer_logs$$, 0, 'B sees none of A''s prayers');
+select pg_temp.expect_count($$select * from public.journal_entries$$, 0, 'B sees none of A''s journal');
+select pg_temp.expect_count($$select * from public.push_subscriptions$$, 0, 'B sees none of A''s push subscriptions');
+select pg_temp.expect_count($$select * from public.profiles$$, 1, 'B sees only own profile');
+select pg_temp.expect_count($$select * from public.mentor_group_summary()$$, 0, 'B is not a mentor, summary empty');
+select pg_temp.expect_fail($$select public.admin_set_member('bbbbbbbb-0000-0000-0000-000000000002', null, 'admin')$$, 'participant calls admin function');
+reset role;
+
+-- 4) The mentor sees a summary of his group only: no prayers, no journals, no private habit, and
+--    a WhatsApp number only for members who agreed to share it.
+select pg_temp.as_user(:M);
+select pg_temp.expect_count($$select * from public.prayer_logs$$, 0, 'mentor cannot read raw prayer logs');
+select pg_temp.expect_count($$select * from public.journal_entries$$, 0, 'mentor cannot read journals');
+select pg_temp.expect_count($$select * from public.mentor_group_summary()$$, 2, 'mentor summary lists his two members');
+select pg_temp.expect_count($$select * from public.mentor_group_summary() where whatsapp is not null$$, 1, 'only the member who agreed shows a number');
+select pg_temp.expect_count($$select * from public.mentor_group_summary() where active_habits::text like '%أتركها%'$$, 0, 'private habit hidden from mentor');
+reset role;
+
+-- 5) The sister sees nothing from the brothers' group, including the group race.
+select pg_temp.as_user(:F);
+select pg_temp.expect_count($$select * from public.groups$$, 0, 'sister cannot see brothers group');
+select pg_temp.expect_fail($$insert into public.prayer_logs (user_id, day, prayer, status) values ('dddddddd-0000-0000-0000-000000000004', public.local_today('dddddddd-0000-0000-0000-000000000004'), 'fajr', 'jamaah')$$, 'sister marks jamaah');
+insert into public.prayer_logs (user_id, day, prayer, status) values (:F, public.local_today(:F), 'fajr', 'excused');
+select pg_temp.expect_count($$select * from public.group_race(current_date - 6)$$, 0, 'group race shows same-gender groups only');
+reset role;
+
+-- 6) Anonymous visitors get nothing.
+set role anon;
+select pg_temp.expect_fail($$select * from public.profiles$$, 'anon reads profiles');
+select pg_temp.expect_fail($$select * from public.daily_messages$$, 'anon reads messages');
+select pg_temp.expect_fail($$select public.goal_total('khatma')$$, 'anon calls a function');
+select pg_temp.expect_fail($$select * from public.mentor_group_summary()$$, 'anon calls the mentor summary');
+reset role;
+
+-- 7) Small crowds stay anonymous: the Fajr share is hidden under 30 people.
+select pg_temp.as_user(:A);
+do $$ begin
+  if public.fajr_ahead_share(public.local_today('aaaaaaaa-0000-0000-0000-000000000001')) is not null then
+    raise exception 'FAIL: fajr share shown with fewer than 30 people';
+  end if;
+  raise notice 'PASS: fajr share hidden under 30 people';
+end $$;
+select pg_temp.expect_count($$select public.goal_total('khatma') where public.goal_total('khatma') = 20$$, 1, 'collective total sums contributions');
+
+-- 8) Deleting my account removes everything I own.
+select public.delete_my_account();
+reset role;
+select pg_temp.expect_count($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.prayer_logs where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
+
+-- 9) Every table in public has RLS on.
+do $$ declare t text; begin
+  for t in select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity loop
+    raise exception 'FAIL: RLS is off on %', t;
+  end loop;
+  raise notice 'PASS: RLS is on for every public table';
+end $$;
