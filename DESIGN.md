@@ -15,10 +15,12 @@ Subul's identity: navy, sky, paper, Arabic calligraphy. Never a game, never nois
 | `--paper` | `#F2F1EA` | `#0F1B2A` | page background |
 | `--surface` | `#FFFFFF` | `#16263A` | cards |
 | `--line` | `#DFDDD0` | `#26384E` | hairlines |
-| `--sky` | `#89C6D1` | `#5FA9B6` | progress, links, focus |
+| `--sky` | `#89C6D1` | `#5FA9B6` | decoration only: progress fills, illustration accents. Never text, never focus |
+| `--sky-strong` | `#327480` | `#5FA9B6` | links and focus rings (≥ 4.5:1 on surface and paper) |
 | `--growth` | `#1F7A4D` | `#4CB383` | kept days, the garden, completion |
 | `--growth-soft` | `#E4F1E8` | `#173528` | garden card background |
-| `--gold` | `#B8862B` | `#D9AE57` | achievements ONLY (badges, milestones, rewards) |
+| `--gold` | `#B8862B` | `#D9AE57` | achievements ONLY, decoration only (badge fills, icons, accents). Never text |
+| `--gold-strong` | `#886320` | `#D9AE57` | gold text on achievement cards (≥ 4.5:1 on gold-soft) |
 | `--gold-soft` | `#F7EDD8` | `#3A2E17` | achievement card background |
 | `--danger` | `#A63A2B` | `#E07A6A` | real errors only — never for a missed day |
 
@@ -26,6 +28,8 @@ Rules:
 - Gold appears only when something was achieved. If gold is everywhere, it means nothing.
 - A missed day is never red. Missed and incomplete states use `--line` and dashed outlines.
 - Contrast: body text ≥ 4.5:1 on its background in both modes.
+- `--sky` and `--gold` are decoration only (light mode: 1.9:1 and 2.8:1, too low for text). Links and focus rings use `--sky-strong`;
+  gold text uses `--gold-strong`. Focus rings are drawn at full strength, never faded.
 
 ## Typography (Subul's approved fonts)
 | Role | Font | Rules |

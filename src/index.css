@@ -15,10 +15,12 @@
   --color-surface: var(--surface);
   --color-line: var(--line);
   --color-sky: var(--sky);
+  --color-sky-strong: var(--sky-strong);
   --color-growth: var(--growth);
   --color-growth-soft: var(--growth-soft);
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
+  --color-gold-strong: var(--gold-strong);
   --color-danger: var(--danger);
 
   /* shadcn's names, mapped onto our tokens */
@@ -38,7 +40,7 @@
   --color-destructive: var(--danger);
   --color-border: var(--line);
   --color-input: var(--line);
-  --color-ring: var(--sky);
+  --color-ring: var(--sky-strong); /* focus rings: full strength */
 
   /* Fonts (files and @font-face in src/styles/fonts.css) */
   --font-sans: "Thmanyah", "IBM Plex Sans Arabic", system-ui, sans-serif;
@@ -72,7 +74,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   html {
     @apply font-sans;

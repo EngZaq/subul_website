@@ -11,11 +11,13 @@
   --paper: #f2f1ea;
   --surface: #ffffff;
   --line: #dfddd0;
-  --sky: #89c6d1;
+  --sky: #89c6d1; /* decoration only */
+  --sky-strong: #327480; /* links, focus rings */
   --growth: #1f7a4d;
   --growth-soft: #e4f1e8;
-  --gold: #b8862b;
+  --gold: #b8862b; /* decoration only */
   --gold-soft: #f7edd8;
+  --gold-strong: #886320; /* gold text */
   --danger: #a63a2b;
 
   /* Motion */
@@ -34,10 +36,12 @@
     --surface: #16263a;
     --line: #26384e;
     --sky: #5fa9b6;
+    --sky-strong: #5fa9b6;
     --growth: #4cb383;
     --growth-soft: #173528;
     --gold: #d9ae57;
     --gold-soft: #3a2e17;
+    --gold-strong: #d9ae57;
     --danger: #e07a6a;
   }
 }

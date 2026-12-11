@@ -26,6 +26,7 @@ const contrast = (a: string, b: string) => {
 }
 
 // DESIGN.md: body text ≥ 4.5:1 on its background in both modes.
+// --sky and --gold are decoration only (DESIGN.md) and are deliberately not in this list.
 const TEXT_PAIRS: [string, string][] = [
   ['text', 'paper'], ['text', 'surface'], ['text', 'growth-soft'], ['text', 'gold-soft'],
   ['muted', 'paper'], ['muted', 'surface'],
@@ -33,12 +34,17 @@ const TEXT_PAIRS: [string, string][] = [
   ['paper', 'ink'], // primary button label
   ['growth', 'surface'], ['growth', 'growth-soft'],
   ['danger', 'surface'],
+  ['sky-strong', 'surface'], ['sky-strong', 'paper'], // links, focus rings
+  ['gold-strong', 'gold-soft'], ['gold-strong', 'surface'], // gold text
 ]
 
 describe.each([['light', light], ['dark', dark]] as const)('%s tokens', (_mode, tokens) => {
-  it('defines all twelve DESIGN.md colors', () => {
+  it('defines all fourteen DESIGN.md colors', () => {
     expect(Object.keys(tokens).sort()).toEqual(
-      ['danger', 'gold', 'gold-soft', 'growth', 'growth-soft', 'ink', 'line', 'muted', 'paper', 'sky', 'surface', 'text'],
+      [
+        'danger', 'gold', 'gold-soft', 'gold-strong', 'growth', 'growth-soft', 'ink', 'line', 'muted', 'paper',
+        'sky', 'sky-strong', 'surface', 'text',
+      ],
     )
   })
   it.each(TEXT_PAIRS)('%s on %s is at least 4.5:1', (fg, bg) => {
