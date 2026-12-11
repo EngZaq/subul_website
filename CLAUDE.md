@@ -41,13 +41,19 @@ docs/                    PRODUCT.md (what), BUILD_PLAN.md (order), SETUP.md (acc
 5. Roles and group membership change only through `admin_set_member()`.
 6. SECURITY DEFINER functions: `set search_path = ''`, fully qualified names, explicit auth checks.
 7. No user-generated content is ever shown to other users. No `dangerouslySetInnerHTML`. No external embeds.
-8. Strict Content-Security-Policy in `public/_headers` (self + Supabase + `challenges.cloudflare.com` for Turnstile only). No inline scripts.
+8. Strict Content-Security-Policy, generated per environment into `dist/_headers` by `build/security-headers.ts`:
+   self + Supabase + `challenges.cloudflare.com` for Turnstile only. The single exception is Cloudflare Web Analytics
+   (`static.cloudflareinsights.com` script, `cloudflareinsights.com` connect), **production only**, never preview.
+   No inline scripts. **Never add `'unsafe-inline'` (or any `unsafe-*`) and never widen the CSP. If a library needs it, stop and ask.**
 9. Minimise data: display name, gender, WhatsApp (with stated purpose), Google email. Nothing else.
 10. Before each release: RLS tests green, Supabase Security Advisor clean, `npm audit` reviewed.
+11. **No personal data in URLs.** Names, emails, user or group IDs never go in paths, route params or query strings
+    (analytics records page paths). Routes are fixed (`/today`, `/mentor`); identifiers come from the session or app state.
+    After sign-in, clear any token from the URL immediately.
 
 ## Settled technical decisions (researched 11 Dec 2026 — see the plan doc, "قرارات البحث")
 - **Hosting:** Workers static assets, `wrangler.jsonc` with `"assets": { "directory": "./dist", "not_found_handling": "single-page-application" }`.
-  `_headers` in `public/` applies to static assets only, which is all we serve.
+  `_headers` is generated into `dist/` at build time (see security rule 8) and applies to static assets only, which is all we serve.
 - **shadcn/ui RTL:** `components.json` → `"rtl": true`, a `*-nova` style, then `npx shadcn@latest add direction` and wrap the app in
   `DirectionProvider dir="rtl"`. Pass `dir="rtl"` to portal content (Popover, Tooltip, Dialog). Calendar, Pagination, Sidebar need manual RTL fixes.
 - **Email:** custom SMTP via Brevo (free 300/day). The built-in Supabase SMTP is for testing only (2/hour, team addresses only).
@@ -88,4 +94,5 @@ docs/                    PRODUCT.md (what), BUILD_PLAN.md (order), SETUP.md (acc
 1. Plan first (plan mode). Agree the plan with the human before writing code.
 2. One feature per branch, small commits. Never "build the whole app".
 3. Done means: tests pass, `npm run build` passes, checked on a real phone, RTL correct, dark mode correct.
+   **Never merge into `main` unless CI is green on that branch** (`.github/workflows/ci.yml`; no branch protection on this plan, so this rule is the gate).
 4. If something is unclear (rules, texts, design), ask — do not invent.
