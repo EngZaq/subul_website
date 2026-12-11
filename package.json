@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "build:preview": "tsc -b && vite build --mode preview",
+    "build:production": "tsc -b && vite build --mode production"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -36,6 +38,8 @@
     "typescript": "~6.0",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   }
 }
