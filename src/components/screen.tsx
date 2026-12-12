@@ -1,0 +1,48 @@
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+
+/**
+ * One phone screen: content from the top, the main action pinned to the bottom third (DESIGN.md),
+ * with safe-area padding for notches and the home indicator.
+ */
+export function Screen({
+  children,
+  footer,
+  top,
+  className,
+}: {
+  children: ReactNode
+  footer?: ReactNode
+  top?: ReactNode
+  className?: string
+}) {
+  return (
+    <main
+      className={cn(
+        'mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1rem)]',
+        className,
+      )}
+    >
+      {top}
+      <div className="flex flex-1 flex-col">{children}</div>
+      {footer && <div className="sticky bottom-0 flex flex-col gap-3 bg-paper pt-4 pb-2">{footer}</div>}
+    </main>
+  )
+}
+
+export function Title({ children, className }: { children: ReactNode; className?: string }) {
+  return <h1 className={cn('font-display text-display text-balance text-ink', className)}>{children}</h1>
+}
+
+export function Lede({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn('text-base text-pretty text-muted', className)}>{children}</p>
+}
+
+/** A calm inline error: never red for the person's own misses, only for real failures. */
+export function ErrorNote({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-input border border-danger/40 bg-surface px-4 py-3 text-sm text-danger">
+      {children}
+    </p>
+  )
+}

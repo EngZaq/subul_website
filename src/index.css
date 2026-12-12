@@ -105,3 +105,37 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* PathMark: the road draws in once (600ms celebration timing), then the sprout appears. */
+.path-mark__road {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: path-draw var(--duration-celebrate) var(--motion-ease) 120ms forwards;
+}
+.path-mark__sprout {
+  opacity: 0;
+  transform-origin: 214px 28px;
+  transform: scale(0.6);
+  animation: sprout-in var(--duration-state) var(--motion-ease) 650ms forwards;
+}
+@keyframes path-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sprout-in {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Themed browser surfaces */
+::selection {
+  background: color-mix(in oklab, var(--sky) 45%, transparent);
+  color: var(--text);
+}
+input,
+textarea {
+  caret-color: var(--sky-strong);
+}
