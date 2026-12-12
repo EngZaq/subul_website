@@ -25,14 +25,14 @@ export async function signIn(page: Page, email = newEmail()) {
   await page.getByRole('button', { name: 'ابعتلي رمز الدخول' }).click()
   await expect(page.getByLabel('رمز الدخول')).toBeVisible({ timeout: 20_000 })
   await page.getByLabel('رمز الدخول').fill(await codeFor(email))
-  await page.getByRole('button', { name: 'ادخل' }).click()
+  await page.getByRole('button', { name: 'دخول' }).click()
   return email
 }
 
 /** Answers every onboarding question with "not yet", accepts the suggestion, skips the optional steps. */
 export async function finishOnboarding(page: Page, { name = 'زيد', sister = false } = {}) {
-  await page.getByLabel('شو بتحب نناديك؟').fill(name)
-  await page.getByRole('radio', { name: sister ? 'أخت' : 'أخ', exact: true }).click()
+  await page.getByLabel('الاسم اللي نناديك فيه').fill(name)
+  await page.getByRole('radio', { name: sister ? 'الأخوات' : 'الإخوة', exact: true }).click()
   await page.getByLabel('رقم الواتساب').fill('0791234567')
   await page.getByRole('button', { name: 'يلا نكمّل' }).click()
   const accept = page.getByRole('button', { name: 'تمام، هدول عاداتي' })
@@ -48,4 +48,9 @@ export async function finishOnboarding(page: Page, { name = 'زيد', sister = f
   await page.getByRole('button', { name: 'تمام', exact: true }).click()
   await page.getByRole('button', { name: 'بكتبها بعدين' }).click() // reward
   await page.getByRole('button', { name: 'بكتبها بعدين' }).click() // letter
+  // The install step shows on iPhone (and where the browser offers install); elsewhere it skips itself.
+  const stayHere = page.getByRole('button', { name: 'بكمّل هون هالمرة' })
+  await page.waitForURL(/\/today$/, { timeout: 3000 }).catch(async () => {
+    if (await stayHere.isVisible()) await stayHere.click()
+  })
 }

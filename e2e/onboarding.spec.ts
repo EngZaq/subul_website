@@ -31,6 +31,6 @@ test('a wrong code is refused calmly', async ({ page }) => {
   await page.getByLabel('إيميلك').fill(`wrong-${Date.now()}@example.com`)
   await page.getByRole('button', { name: 'ابعتلي رمز الدخول' }).click()
   await page.getByLabel('رمز الدخول').fill('000000')
-  await page.getByRole('button', { name: 'ادخل' }).click()
+  await page.getByRole('button', { name: 'دخول' }).click()
   await expect(page.getByRole('alert')).toContainText('الرمز مش صحيح')
 })
