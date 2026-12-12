@@ -1,0 +1,86 @@
+import { expect, test, type Page } from '@playwright/test'
+import { finishOnboarding, signIn } from './support/auth'
+
+test.use({ timezoneId: 'Asia/Amman' })
+
+const status = (page: Page) => page.getByRole('status').filter({ hasText: /محفوظ|نحفظ/ })
+const clearDeviceStore = (page: Page) =>
+  page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('keyval-store'); q.onsuccess = q.onerror = q.onblocked = () => r(null) }))
+
+async function logPrayer(page: Page, prayer: string, choice: string) {
+  await page.getByRole('button', { name: new RegExp(`^${prayer}`) }).click()
+  await page.getByRole('radiogroup', { name: `صلاة ${prayer}` }).getByRole('radio', { name: choice }).click()
+}
+
+async function logWholeDay(page: Page, { sister = false } = {}) {
+  await logPrayer(page, 'الفجر', sister ? 'بوقتها' : 'جماعة')
+  await logPrayer(page, 'الظهر', 'بوقتها')
+  await logPrayer(page, 'العصر', 'متأخرة')
+  await logPrayer(page, 'المغرب', 'بوقتها')
+  await logPrayer(page, 'العشاء', 'فاتتني')
+  const checks = page.getByRole('checkbox')
+  for (let i = 0; i < (await checks.count()); i++) await checks.nth(i).click()
+}
+
+test('a whole day logs in under a minute, completes the day, and is saved on the server', async ({ page }) => {
+  await signIn(page)
+  await finishOnboarding(page)
+  await expect(page).toHaveURL(/\/today$/)
+
+  const started = Date.now()
+  await logWholeDay(page)
+  await expect(page.getByText('يومك محفوظ')).toBeVisible()
+  expect(Date.now() - started).toBeLessThan(60_000)
+  await expect(status(page)).toHaveText('محفوظ')
+
+  // Prove it is on the server: forget the device copy and reload.
+  await clearDeviceStore(page)
+  await page.reload()
+  await expect(page.getByText('يومك محفوظ')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'الفجر: جماعة' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'العشاء: فاتتني' })).toBeVisible()
+})
+
+test('logging works offline, survives a reload, and syncs on reconnect', async ({ page, context }) => {
+  await signIn(page)
+  await finishOnboarding(page)
+  await expect(page.getByRole('checkbox').first()).toBeVisible()
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+
+  await context.setOffline(true)
+  await logPrayer(page, 'الفجر', 'بوقتها')
+  await page.getByRole('checkbox').first().click()
+  await expect(status(page)).toContainText('محفوظ على جهازك')
+
+  // Open the app again with no network: everything is still there.
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'الفجر: بوقتها' })).toBeVisible()
+  await expect(page.getByRole('checkbox').first()).toBeChecked()
+
+  await context.setOffline(false)
+  await expect(status(page)).toHaveText('محفوظ', { timeout: 15_000 })
+  await clearDeviceStore(page)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'الفجر: بوقتها' })).toBeVisible()
+  await expect(page.getByRole('checkbox').first()).toBeChecked()
+})
+
+test('the hard-day link keeps the day at the minimum', async ({ page }) => {
+  await signIn(page)
+  await finishOnboarding(page)
+  await page.getByRole('button', { name: 'اليوم صعب؟ خفّف للحد الأدنى' }).click()
+  await expect(page.getByText('يومك محفوظ')).toBeVisible()
+  await expect(page.getByText('بالحد الأدنى، وهذا يكفي اليوم.')).toBeVisible()
+  for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeChecked()
+})
+
+test('sisters see "excused" and never "jamaah"', async ({ page }) => {
+  await signIn(page)
+  await finishOnboarding(page, { name: 'فاطمة', sister: true })
+  await page.getByRole('button', { name: /^الفجر/ }).click()
+  const picker = page.getByRole('radiogroup', { name: 'صلاة الفجر' })
+  await expect(picker.getByRole('radio', { name: 'معذورة' })).toBeVisible()
+  await expect(picker.getByRole('radio', { name: 'جماعة' })).toHaveCount(0)
+  await picker.getByRole('radio', { name: 'معذورة' }).click()
+  await expect(status(page)).toHaveText('محفوظ')
+})
