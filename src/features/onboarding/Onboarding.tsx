@@ -13,7 +13,7 @@ import { ACTIVE_CAP, monthOf, suggestHabits } from '@/lib/journey'
 import { localDay } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { IosInstallSteps } from './install-steps'
-import { NOT_YET, ONBOARDING_QUESTIONS } from './questions'
+import { NOT_YET, ONBOARDING_QUESTIONS, QUESTIONS_INTRO } from './questions'
 
 type Step = 'profile' | `q${number}` | 'habits' | 'anchor' | 'reward' | 'letter' | 'install'
 
@@ -141,6 +141,7 @@ export function Onboarding({
     return (
       <Screen top={top}>
         <div className="flex flex-col gap-6 pt-6">
+          {qi === 0 && <Lede>{QUESTIONS_INTRO}</Lede>}
           <Title>{q.question}</Title>
           <ChoiceList
             label={q.question}
