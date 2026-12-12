@@ -1,36 +1,418 @@
+import { ArrowRight, Check, Clock, CloudOff, Minus, Moon, Users } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useMemo, useState } from 'react'
 import { Screen } from '@/components/screen'
-import type { MyHabit, Profile } from '@/lib/data'
-import { daysToRamadan, journeyDay } from '@/lib/journey'
-import { localDay, localHour } from '@/lib/time'
+import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
+import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
+import {
+  PRAYERS, getDailyMessage, type CatalogHabit, type DailyMessage, type MyHabit, type Prayer, type PrayerStatus, type Profile,
+} from '@/lib/data'
+import { canStillLog, daysToRamadan, isDayKept, journeyDay } from '@/lib/journey'
+import { formatTime, placeFor, prayerTimes, requestPlace, type Place } from '@/lib/prayer-times'
+import { addDays, localDay, localHour } from '@/lib/time'
+import { cn } from '@/lib/utils'
+import { greeting, habitsLeft } from './copy'
+import { useDayLog, type SyncState } from './use-day-log'
 
-export function greeting(hour: number): string {
-  if (hour < 4) return 'ليلة طيبة'
-  if (hour < 12) return 'صباح الخير'
-  return 'مساء الخير'
-}
+const EASE = [0.2, 0.8, 0.2, 1] as const
+const tap = () => navigator.vibrate?.(10)
 
-export function Today({ profile, habits }: { profile: Profile; habits: MyHabit[] }) {
-  const today = localDay(profile.timezone)
+export function Today({
+  userId, profile, habits, catalog,
+}: {
+  userId: string
+  profile: Profile
+  habits: MyHabit[]
+  catalog: CatalogHabit[]
+}) {
+  const tz = profile.timezone
+  const today = localDay(tz)
+  const yesterday = addDays(today, -1)
   const started = habits.map((h) => h.startedOn).sort()[0] ?? today
-  const day = journeyDay(started, today)
-  const toRamadan = daysToRamadan(today)
+  const { entries, sync, rejected, write } = useDayLog(userId, [yesterday, today])
+  const [viewing, setViewing] = useState<'today' | 'yesterday'>('today')
+  const [celebrate, setCelebrate] = useState(false)
+
+  const day = viewing === 'today' ? today : yesterday
+  const canLogYesterday = started <= yesterday && canStillLog(yesterday, today, localHour(tz))
+  const entry = entries?.[day]
+  const active = useMemo(
+    () => habits.flatMap((h) => {
+      const c = catalog.find((x) => x.id === h.habitId)
+      return c ? [{ ...h, habit: c }] : []
+    }),
+    [habits, catalog],
+  )
+  const activeIds = active.map((a) => a.habitId)
+  const kept = entry ? isDayKept(activeIds, entry.habits) : false
+  const left = entry ? activeIds.filter((id) => entry.habits[id] === undefined).length : activeIds.length
+  const journey = journeyDay(started, today)
+
+  async function log(ops: Op[]) {
+    tap()
+    const wasKept = kept
+    await write(ops)
+    if (!wasKept && entry) {
+      const after = ops.reduce((e, op) => (op.kind === 'habit' && op.value !== null ? { ...e, habits: { ...e.habits, [op.key]: op.value } } : e), entry)
+      if (isDayKept(activeIds, after.habits)) setCelebrate(true)
+    }
+  }
+
   return (
     <Screen>
       <header className="flex flex-col gap-1 pt-4">
         <p className="text-sm text-muted">
-          {greeting(localHour(profile.timezone))}، {profile.display_name}
+          {greeting(localHour(tz))}، {profile.display_name}
         </p>
-        <h1 className="flex items-baseline gap-2 text-ink">
-          <span className="font-display text-heading">اليوم</span>
-          <span className="num text-day leading-none">{day}</span>
-          <span className="font-display text-heading">من رحلتك</span>
-        </h1>
-        {toRamadan > 0 && (
+        {viewing === 'today' ? (
+          <h1 className="flex flex-wrap items-baseline gap-x-2 text-ink">
+            <span className="font-display text-heading">اليوم</span>
+            <span className="num text-day leading-none">{journey}</span>
+            <span className="font-display text-heading">من رحلتك</span>
+          </h1>
+        ) : (
+          <h1 className="flex flex-wrap items-baseline gap-x-2 text-ink">
+            <span className="font-display text-heading">أمس، اليوم</span>
+            <span className="num text-day leading-none">{Math.max(1, journey - 1)}</span>
+          </h1>
+        )}
+        {viewing === 'today' && daysToRamadan(today) > 0 && (
           <p className="text-sm text-muted">
-            باقي على رمضان <span className="num">{toRamadan}</span> يوم
+            باقي على رمضان <span className="num">{daysToRamadan(today)}</span> يوم
           </p>
         )}
+        {viewing === 'yesterday' && <p className="text-sm text-muted">بتقدر تسجّل أمس لحد الظهر.</p>}
       </header>
+
+      {!entry ? (
+        <TodaySkeleton />
+      ) : (
+        <div className="flex flex-col gap-6 pt-6 pb-4">
+          <GardenCard
+            kept={kept}
+            left={left}
+            total={activeIds.length}
+            celebrate={celebrate && viewing === 'today'}
+            journeyDay={journey}
+            sync={sync}
+            rejected={rejected}
+            hardDay={entry.hardDay}
+          />
+          <PrayerChips
+            day={day}
+            entry={entry}
+            gender={profile.gender}
+            tz={tz}
+            onLog={(prayer, status) => log([{ kind: 'prayer', day, key: prayer, value: status }])}
+          />
+          <section aria-labelledby="habits-title" className="flex flex-col gap-2">
+            <h2 id="habits-title" className="text-sm text-muted">عاداتك</h2>
+            <ul className="flex flex-col gap-2">
+              {active.map((a) => (
+                <HabitRow
+                  key={a.habitId}
+                  name={a.habit.name}
+                  level={a.level}
+                  levels={a.habit.levels}
+                  done={entry.habits[a.habitId]}
+                  onLog={(value) => log([{ kind: 'habit', day, key: a.habitId, value }])}
+                />
+              ))}
+            </ul>
+          </section>
+
+          <div className="flex flex-col items-start gap-1">
+            {!kept && !entry.hardDay && (
+              <button type="button" onClick={() => log(hardDayOps(day, activeIds, entry))}
+                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                اليوم صعب؟ خفّف للحد الأدنى
+              </button>
+            )}
+            {viewing === 'today' && canLogYesterday && (
+              <button type="button" onClick={() => { setViewing('yesterday'); setCelebrate(false) }}
+                className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                سجّل أمس (لحد الظهر)
+              </button>
+            )}
+            {viewing === 'yesterday' && (
+              <button type="button" onClick={() => setViewing('today')}
+                className="flex min-h-12 items-center gap-1.5 rounded-input text-sm text-sky-strong outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+                <ArrowRight aria-hidden className="size-4" /> رجوع لليوم
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </Screen>
+  )
+}
+
+function TodaySkeleton() {
+  return (
+    <div className="flex flex-col gap-6 pt-6" aria-busy="true" aria-label="عم نحمّل يومك">
+      <div className="h-24 animate-pulse rounded-card bg-growth-soft" />
+      <div className="flex justify-between">{PRAYERS.map((p) => <div key={p} className="size-14 animate-pulse rounded-pill bg-surface" />)}</div>
+      {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-card bg-surface" />)}
+    </div>
+  )
+}
+
+// ---------- Garden card ----------
+
+function GardenCard({
+  kept, left, total, celebrate, journeyDay, sync, rejected, hardDay,
+}: {
+  kept: boolean
+  left: number
+  total: number
+  celebrate: boolean
+  journeyDay: number
+  sync: SyncState
+  rejected: number
+  hardDay: boolean
+}) {
+  const reduce = useReducedMotion()
+  const [message, setMessage] = useState<DailyMessage | null>(null)
+  const [opened, setOpened] = useState(false)
+
+  useEffect(() => {
+    if (!kept) return
+    let alive = true
+    getDailyMessage(journeyDay).then((m) => alive && setMessage(m), () => undefined)
+    return () => {
+      alive = false
+    }
+  }, [kept, journeyDay])
+
+  return (
+    <section aria-live="polite" className="flex flex-col gap-3 rounded-card bg-growth-soft p-4">
+      {kept ? (
+        <div className="flex items-center gap-3">
+          <Leaf grow={celebrate && !reduce} />
+          <div className="flex flex-col">
+            <p className="font-display text-heading text-ink">يومك محفوظ</p>
+            {hardDay && <p className="text-sm text-muted">بالحد الأدنى، وهذا يكفي اليوم.</p>}
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="text-base text-text">{habitsLeft(left)}</p>
+          <div className="h-2 overflow-hidden rounded-pill bg-surface" role="progressbar" aria-label="تقدّم اليوم"
+            aria-valuemin={0} aria-valuemax={total} aria-valuenow={total - left}>
+            <motion.div className="h-full rounded-pill bg-growth" initial={false}
+              animate={{ width: `${total ? ((total - left) / total) * 100 : 0}%` }}
+              transition={{ duration: 0.25, ease: EASE }} />
+          </div>
+        </>
+      )}
+
+      {kept && message && (
+        <div className="flex flex-col gap-2">
+          {!opened ? (
+            <button type="button" onClick={() => { tap(); setOpened(true) }}
+              className="min-h-12 self-start rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+              افتح رسالة اليوم
+            </button>
+          ) : (
+            <motion.figure initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+              transition={{ duration: 0.6, ease: EASE }} className="overflow-hidden rounded-input bg-surface p-4">
+              <blockquote className="font-quote text-title leading-[1.9] text-text">{message.body}</blockquote>
+              {message.source && <figcaption className="pt-2 text-sm text-muted">{message.source}</figcaption>}
+            </motion.figure>
+          )}
+        </div>
+      )}
+
+      <SyncNote sync={sync} rejected={rejected} />
+    </section>
+  )
+}
+
+/** A new leaf on the day's stem: the day-complete moment (600ms). Reduced motion: it is simply there. */
+function Leaf({ grow }: { grow: boolean }) {
+  return (
+    <svg viewBox="0 0 48 48" className="size-12 shrink-0" aria-hidden fill="none">
+      <path d="M24 44 V 20" stroke="var(--growth)" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M24 30 C 24 22, 16 19, 10 19 C 10 26, 16 30, 24 30 Z" fill="var(--growth)" opacity="0.6" />
+      <motion.path
+        d="M24 22 C 24 12, 33 7, 40 7 C 40 16, 33 22, 24 22 Z"
+        fill="var(--growth)"
+        initial={grow ? { scale: 0, opacity: 0 } : false}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.6, ease: EASE }}
+        style={{ transformOrigin: '24px 22px' }}
+      />
+    </svg>
+  )
+}
+
+function SyncNote({ sync, rejected }: { sync: SyncState; rejected: number }) {
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted" role="status">
+      {sync === 'offline' ? (
+        <p className="flex items-center gap-1.5">
+          <CloudOff aria-hidden className="size-3.5" /> محفوظ على جهازك، وبيوصل لما يرجع النت.
+        </p>
+      ) : sync === 'pending' ? (
+        <p>عم نحفظ…</p>
+      ) : (
+        <p className="flex items-center gap-1.5">
+          <Check aria-hidden className="size-3.5" /> محفوظ
+        </p>
+      )}
+      {rejected > 0 && <p>في تسجيل قديم فات وقته فما وصل، بس ضل محفوظ على جهازك.</p>}
+    </div>
+  )
+}
+
+// ---------- Prayers ----------
+
+const STATUS_LABEL: Record<PrayerStatus, string> = {
+  jamaah: 'جماعة', on_time: 'بوقتها', late: 'متأخرة', missed: 'فاتتني', excused: 'معذورة',
+}
+
+function PrayerChips({
+  day, entry, gender, tz, onLog,
+}: {
+  day: string
+  entry: DayEntry
+  gender: Profile['gender']
+  tz: string
+  onLog: (p: Prayer, s: PrayerStatus | null) => void
+}) {
+  const [open, setOpen] = useState<Prayer | null>(null)
+  const [place, setPlace] = useState<Place | null>(() => placeFor(tz))
+  const times = useMemo(() => (place ? prayerTimes(day, place) : null), [day, place])
+  const statuses: PrayerStatus[] = gender === 'male' ? ['jamaah', 'on_time', 'late', 'missed'] : ['on_time', 'late', 'missed', 'excused']
+
+  return (
+    <section aria-labelledby="prayers-title" className="flex flex-col gap-3">
+      <h2 id="prayers-title" className="sr-only">الصلوات</h2>
+      <div className="grid grid-cols-5 gap-1">
+        {PRAYERS.map((p) => {
+          const status = entry.prayers[p]
+          return (
+            <button key={p} type="button" aria-expanded={open === p} onClick={() => setOpen(open === p ? null : p)}
+              aria-label={`${PRAYER_NAMES[p]}${status ? `: ${STATUS_LABEL[status]}` : ''}`}
+              className="group flex flex-col items-center gap-1 rounded-card py-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+              <PrayerDot status={status} selected={open === p} />
+              <span className={cn('text-sm', status ? 'text-text' : 'text-muted')}>{PRAYER_NAMES[p]}</span>
+              {times && <span className="num text-xs text-muted">{formatTime(times[p], tz)}</span>}
+            </button>
+          )
+        })}
+      </div>
+      {!place && (
+        <button type="button" onClick={() => requestPlace().then(setPlace, () => undefined)}
+          className="min-h-12 self-start text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+          اعرض أوقات الصلاة حسب موقعك
+        </button>
+      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div key={open} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.15, ease: EASE }}
+            role="radiogroup" aria-label={`صلاة ${PRAYER_NAMES[open]}`}
+            className="flex flex-wrap gap-2 rounded-card border border-line bg-surface p-3">
+            {statuses.map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={entry.prayers[open] === s}
+                onClick={() => { onLog(open, s); setOpen(null) }}
+                className={cn(
+                  'flex h-12 min-w-16 flex-1 items-center justify-center rounded-pill border px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
+                  entry.prayers[open] === s ? 'border-ink bg-ink text-paper' : 'border-line text-text',
+                )}>
+                {STATUS_LABEL[s]}
+              </button>
+            ))}
+            {entry.prayers[open] && (
+              <button type="button" onClick={() => { onLog(open, null); setOpen(null) }}
+                className="h-12 w-full rounded-pill text-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+                امسح
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}
+
+function PrayerDot({ status, selected }: { status: PrayerStatus | undefined; selected: boolean }) {
+  const base = 'flex size-12 items-center justify-center rounded-pill border-2 transition-colors duration-250 ease-calm'
+  const ring = selected ? 'ring-2 ring-sky-strong ring-offset-2 ring-offset-paper' : ''
+  if (!status) return <span className={cn(base, ring, 'border-dashed border-line bg-transparent')} />
+  if (status === 'on_time' || status === 'jamaah')
+    return (
+      <span className={cn(base, ring, 'border-growth bg-growth text-paper')}>
+        {status === 'jamaah' ? <Users className="size-5" aria-hidden /> : <Check className="size-5" strokeWidth={2.5} aria-hidden />}
+      </span>
+    )
+  if (status === 'late') return <span className={cn(base, ring, 'border-growth bg-growth-soft text-growth')}><Clock className="size-5" aria-hidden /></span>
+  if (status === 'excused') return <span className={cn(base, ring, 'border-line bg-surface text-muted')}><Moon className="size-5" aria-hidden /></span>
+  // Missed is never red (DESIGN.md): a quiet dashed outline.
+  return <span className={cn(base, ring, 'border-dashed border-muted/60 bg-surface text-muted')}><Minus className="size-5" aria-hidden /></span>
+}
+
+// ---------- Habits ----------
+
+function HabitRow({
+  name, level, levels, done, onLog,
+}: {
+  name: string
+  level: number
+  levels: string[]
+  done: number | undefined
+  onLog: (value: number | null) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const reduce = useReducedMotion()
+  const logged = done !== undefined
+  const note = !logged ? levels[level] : done >= level ? levels[level] : `الحد الأدنى: ${levels[0]}`
+
+  return (
+    <li className={cn('rounded-card border bg-surface transition-colors duration-250', logged ? 'border-growth/40' : 'border-line')}>
+      <div className="flex min-h-16 items-center gap-3 ps-4 pe-2">
+        <button type="button" aria-expanded={level > 0 ? open : undefined} onClick={() => (level > 0 ? setOpen(!open) : onLog(logged ? null : 0))}
+          className="flex flex-1 flex-col items-start rounded-input py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+          <span className="text-base text-text">{name}</span>
+          <span className="text-sm text-muted">{note}</span>
+        </button>
+        <button type="button" role="checkbox" aria-checked={logged} aria-label={`${name}: ${logged ? 'تم' : 'لسا'}`}
+          onClick={() => { setOpen(false); onLog(logged ? null : level) }}
+          className="flex size-12 shrink-0 items-center justify-center rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+          <span className={cn('flex size-9 items-center justify-center rounded-pill border-2 transition-colors duration-150',
+            logged ? 'border-growth bg-growth text-paper' : 'border-line')}>
+            {logged && (
+              <svg viewBox="0 0 24 24" className="size-5" aria-hidden fill="none">
+                <motion.path d="M5 12.5 L10 17 L19 7.5" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"
+                  initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.15, ease: EASE }} />
+              </svg>
+            )}
+          </span>
+        </button>
+      </div>
+      {open && level > 0 && (
+        <div className="flex flex-col gap-2 border-t border-line p-3" role="radiogroup" aria-label={`${name} اليوم`}>
+          {[
+            { value: level, label: levels[level], hint: 'مستواك' },
+            { value: 0, label: levels[0], hint: 'الحد الأدنى' },
+          ].map((o) => (
+            <button key={o.value} type="button" role="radio" aria-checked={done === o.value}
+              onClick={() => { onLog(o.value); setOpen(false) }}
+              className={cn('flex min-h-12 items-center justify-between gap-2 rounded-input border px-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong',
+                done === o.value ? 'border-ink' : 'border-line')}>
+              <span className="text-base text-text">{o.label}</span>
+              <span className="text-xs text-muted">{o.hint}</span>
+            </button>
+          ))}
+          {logged && (
+            <button type="button" onClick={() => { onLog(null); setOpen(false) }}
+              className="min-h-12 rounded-input text-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+              لسا ما عملتها
+            </button>
+          )}
+        </div>
+      )}
+    </li>
   )
 }
