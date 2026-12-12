@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from './database.types'
 
 /**
  * The single Supabase client. Only the public URL and publishable key reach the browser
@@ -14,7 +15,7 @@ if (/service_role|sb_secret_/.test(publishableKey)) {
   throw new Error('A secret key was given as the publishable key. Never ship secrets to the browser.')
 }
 
-export const supabase = createClient(url, publishableKey, {
+export const supabase = createClient<Database>(url, publishableKey, {
   auth: {
     flowType: 'implicit', // SPA, settled in CLAUDE.md
     persistSession: true,

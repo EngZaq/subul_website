@@ -16,7 +16,8 @@
     "deploy:production": "SUBUL_DEPLOY=production npm run build:production && wrangler deploy",
     "e2e": "playwright test",
     "test:db": "supabase test db",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

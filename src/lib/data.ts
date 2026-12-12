@@ -1,0 +1,103 @@
+import type { Database } from './database.types'
+import { supabase } from './supabase'
+
+/**
+ * Every read and write the participant screens make. RLS decides what is allowed (CLAUDE.md rule 3);
+ * these helpers only shape the calls. Errors are thrown so screens can show a calm error state.
+ */
+type Tables = Database['public']['Tables']
+export type Profile = Tables['profiles']['Row']
+export type Gender = Database['public']['Enums']['gender']
+export type Prayer = Database['public']['Enums']['prayer']
+export type PrayerStatus = Database['public']['Enums']['prayer_status']
+
+export interface CatalogHabit {
+  id: string
+  name: string
+  sort: number
+  isPrivate: boolean
+  levels: string[] // index = level, 0 = the daily minimum
+}
+
+export interface MyHabit {
+  habitId: string
+  level: number
+  startedOn: string
+}
+
+export const PRAYERS: Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
+
+function check<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message)
+  return result.data as T // null only for maybeSingle(), whose callers type it as nullable
+}
+
+export async function getProfile(userId: string): Promise<Profile | null> {
+  return check<Profile | null>(await supabase.from('profiles').select('*').eq('id', userId).maybeSingle())
+}
+
+export interface NewProfile {
+  displayName: string
+  gender: Gender
+  whatsapp: string
+  shareWhatsapp: boolean
+}
+
+export async function createProfile(userId: string, p: NewProfile): Promise<Profile> {
+  return check(
+    await supabase
+      .from('profiles')
+      .insert({
+        id: userId,
+        display_name: p.displayName,
+        gender: p.gender,
+        whatsapp: p.whatsapp,
+        whatsapp_visible_to_mentor: p.shareWhatsapp,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Amman',
+      })
+      .select('*')
+      .single(),
+  )
+}
+
+export async function updateProfile(
+  userId: string,
+  patch: Pick<Tables['profiles']['Update'], 'reminder_after' | 'reward_text'>,
+): Promise<void> {
+  check(await supabase.from('profiles').update(patch).eq('id', userId))
+}
+
+/** Approved habits only (RLS hides the rest), with their level labels. */
+export async function getCatalog(): Promise<CatalogHabit[]> {
+  const habits = check(await supabase.from('habits').select('id, name_ar, sort, is_private').order('sort'))
+  const levels = check(await supabase.from('habit_levels').select('habit_id, level, label_ar').order('level'))
+  return habits.map((h) => ({
+    id: h.id,
+    name: h.name_ar,
+    sort: h.sort,
+    isPrivate: h.is_private,
+    levels: levels.filter((l) => l.habit_id === h.id).map((l) => l.label_ar),
+  }))
+}
+
+export async function getMyHabits(): Promise<MyHabit[]> {
+  const rows = check(await supabase.from('user_habits').select('habit_id, level, started_on').eq('active', true))
+  return rows.map((r) => ({ habitId: r.habit_id, level: r.level, startedOn: r.started_on }))
+}
+
+/** Replace the active set with this selection (deactivating anything left out). */
+export async function saveHabits(userId: string, selection: { habitId: string; level: number }[]): Promise<void> {
+  const current = check(await supabase.from('user_habits').select('habit_id').eq('active', true))
+  const keep = new Set(selection.map((s) => s.habitId))
+  const drop = current.map((c) => c.habit_id).filter((id) => !keep.has(id))
+  if (drop.length) check(await supabase.from('user_habits').update({ active: false }).in('habit_id', drop))
+  check(
+    await supabase
+      .from('user_habits')
+      .upsert(selection.map((s) => ({ user_id: userId, habit_id: s.habitId, level: s.level, active: true }))),
+  )
+}
+
+export async function saveLetterToSelf(userId: string, body: string): Promise<void> {
+  check(await supabase.from('journal_entries').insert({ user_id: userId, kind: 'letter_to_self', body }))
+}
