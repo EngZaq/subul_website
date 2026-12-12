@@ -5,6 +5,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(33);
 
+-- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
+-- whatever the local seed did.
+update public.habits set approved = false where id = 'qiyam';
+
 insert into auth.users (id) values
   ('aaaaaaaa-0000-0000-0000-000000000001'), ('bbbbbbbb-0000-0000-0000-000000000002'),
   ('cccccccc-0000-0000-0000-000000000003'), ('dddddddd-0000-0000-0000-000000000004'),

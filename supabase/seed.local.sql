@@ -1,0 +1,5 @@
+-- LOCAL DEVELOPMENT ONLY. Loaded by `supabase db reset` on your machine and in CI; never pushed
+-- (do not run `db push --include-seed`). It marks the DRAFT habit catalog approved so onboarding
+-- and Today can be tried locally. In production only the sharia reviewer approves habits.
+-- Exception: qiyam stays unapproved so the RLS test "add a habit the reviewer has not approved" keeps its meaning.
+update public.habits set approved = true where id <> 'qiyam';
