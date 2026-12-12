@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canOpenNewHabit, canStillLog, daysToRamadan, gardenStage, isDayKept, isReturn, journeyDay,
-  keptStats, milestoneReached, monthOf, nudgeFor, weeklySuggestion,
+  keptStats, milestoneReached, monthOf, nudgeFor, suggestHabits, weeklySuggestion,
 } from './journey'
 
 describe('months', () => {
@@ -93,5 +93,23 @@ describe('garden', () => {
     expect(gardenStage(3, 'shaban')).toBe('tree')
     expect(gardenStage(1, 'ramadan')).toBe('fruiting')
     expect(gardenStage(0, 'ramadan')).toBe('tree')
+  })
+})
+
+describe('onboarding suggestion', () => {
+  const p = (habitId: string, current: number, sort: number) => ({ habitId, current, sort })
+  it('suggests the least practised habits first, starting where the person already is', () => {
+    const points = [p('quran', 1, 1), p('adhkar', -1, 2), p('sunan', 0, 3), p('qiyam', -1, 4)]
+    expect(suggestHabits(points, 3)).toEqual([
+      { habitId: 'adhkar', level: 0 }, { habitId: 'qiyam', level: 0 }, { habitId: 'sunan', level: 0 },
+    ])
+  })
+  it('skips habits already at the top level and keeps catalog order on ties', () => {
+    const points = [p('quran', 3, 1), p('dua', 2, 6), p('adhkar', 2, 2)]
+    expect(suggestHabits(points, 3)).toEqual([{ habitId: 'adhkar', level: 2 }, { habitId: 'dua', level: 2 }])
+  })
+  it('respects the cap', () => {
+    expect(suggestHabits([p('a', -1, 1), p('b', -1, 2)], 1)).toEqual([{ habitId: 'a', level: 0 }])
+    expect(suggestHabits([p('a', -1, 1)], 0)).toEqual([])
   })
 })

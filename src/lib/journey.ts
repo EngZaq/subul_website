@@ -113,3 +113,20 @@ export function gardenStage(level: number, month: Month): Stage {
   if (month === 'ramadan' || month === 'shawwal') return level >= 1 ? 'fruiting' : 'tree'
   return (['seed', 'sprout', 'sapling', 'tree'] as const)[Math.min(Math.max(level, 0), 3)]! // index is clamped to 0..3
 }
+
+/**
+ * Onboarding: where a person is today, per habit, becomes the starting suggestion.
+ * current: -1 = not started yet, 0..3 = the level they already keep.
+ * Suggests up to `cap` habits that still have room to grow, the least practised first
+ * (catalog order breaks ties), each starting at the level they already keep (the minimum if none).
+ * Only a suggestion: the person changes it freely.
+ */
+export interface StartingPoint { habitId: string; current: number; sort: number }
+export interface Suggestion { habitId: string; level: number }
+export function suggestHabits(points: StartingPoint[], cap: number): Suggestion[] {
+  return points
+    .filter((p) => p.current < MAX_LEVEL)
+    .sort((a, b) => a.current - b.current || a.sort - b.sort)
+    .slice(0, Math.max(0, cap))
+    .map((p) => ({ habitId: p.habitId, level: Math.max(0, p.current) }))
+}
