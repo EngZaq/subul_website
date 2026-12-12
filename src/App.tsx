@@ -6,35 +6,49 @@ import { SignIn } from '@/features/auth/SignIn'
 import { useSession } from '@/features/auth/use-session'
 import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Today } from '@/features/today/Today'
-import { getMyHabits, getProfile, type MyHabit, type Profile } from '@/lib/data'
+import { get, set } from 'idb-keyval'
+import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
 
-type Loaded = { userId: string; profile: Profile | null; habits: MyHabit[] }
+type Loaded = { userId: string; profile: Profile | null; habits: MyHabit[]; catalog: CatalogHabit[] }
 
-async function fetchAccount(id: string) {
-  const [profile, habits] = await Promise.all([getProfile(id), getMyHabits()])
-  return { profile, habits }
+/**
+ * Account data, offline-first: the device copy when there is no network (or the network is slow),
+ * the server's otherwise, which then refreshes the device copy.
+ */
+const NETWORK_WAIT_MS = 4000
+async function fetchAccount(id: string): Promise<Omit<Loaded, 'userId'>> {
+  const key = `u:${id}:account`
+  const cached = await get<Omit<Loaded, 'userId'>>(key)
+  if (cached && !navigator.onLine) return cached
+  const fromServer = Promise.all([getProfile(id), getMyHabits(), getCatalog()]).then(async ([profile, habits, catalog]) => {
+    await set(key, { profile, habits, catalog })
+    return { profile, habits, catalog }
+  })
+  if (!cached) return fromServer
+  const slow = new Promise<null>((r) => window.setTimeout(() => r(null), NETWORK_WAIT_MS))
+  return (await Promise.race([fromServer.catch(() => null), slow])) ?? cached
 }
 
-function Splash() {
-  return <main aria-busy="true" aria-label="عم نحمّل" className="min-h-dvh bg-paper" />
+function Splash({ stage }: { stage: 'session' | 'account' }) {
+  return <main aria-busy="true" aria-label="عم نحمّل" data-stage={stage} className="min-h-dvh bg-paper" />
 }
 
 export function App() {
   const session = useSession()
-  const userId = session.status === 'signed-in' ? session.session.user.id : null
+  const userId = session.status === 'signed-in' ? session.userId : null
   const [data, setData] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [onboarding, setOnboarding] = useState(false)
 
-  const apply = useCallback((id: string, profile: Profile | null, habits: MyHabit[]) => {
+  const apply = useCallback((id: string, { profile, habits, catalog }: Omit<Loaded, 'userId'>) => {
     setLoadError(false)
-    setData({ userId: id, profile, habits })
+    setData({ userId: id, profile, habits, catalog })
     setOnboarding(!profile || habits.length === 0 || pendingOnboardingStep() !== null)
   }, [])
   const load = useCallback(
     (id: string) =>
       fetchAccount(id).then(
-        ({ profile, habits }) => apply(id, profile, habits),
+        (account) => apply(id, account),
         () => setLoadError(true),
       ),
     [apply],
@@ -44,7 +58,7 @@ export function App() {
     if (!userId) return
     let alive = true
     fetchAccount(userId).then(
-      ({ profile, habits }) => alive && apply(userId, profile, habits),
+      (account) => alive && apply(userId, account),
       () => alive && setLoadError(true),
     )
     return () => {
@@ -62,7 +76,7 @@ export function App() {
     else if (screen === 'today') navigate(PATHS.today, { replace: true })
   }, [screen])
 
-  if (session.status === 'loading') return <Splash />
+  if (session.status === 'loading') return <Splash stage="session" />
   if (session.status === 'signed-out') return <SignIn linkError={session.linkError} />
   if (loadError)
     return (
@@ -72,7 +86,7 @@ export function App() {
         </div>
       </Screen>
     )
-  if (!current || !userId) return <Splash />
+  if (!current || !userId) return <Splash stage="account" />
 
   if (onboarding)
     return (
@@ -87,6 +101,6 @@ export function App() {
         }}
       />
     )
-  if (!current.profile) return <Splash />
-  return <Today profile={current.profile} habits={current.habits} />
+  if (!current.profile) return <Splash stage="account" />
+  return <Today userId={userId} profile={current.profile} habits={current.habits} catalog={current.catalog} />
 }
