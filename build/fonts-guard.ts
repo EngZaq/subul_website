@@ -8,6 +8,7 @@ import type { Plugin } from 'vite'
 export const FONT_FILES = [
   'fonts-incoming/thmanyah typeface/thmanyahsans/woff2/thmanyahsans-Regular.woff2',
   'fonts-incoming/FoudaNaskh.ttf',
+  'fonts-incoming/Amiri-Regular.ttf',
 ] as const
 
 export function fontsGuard(root: string): Plugin {

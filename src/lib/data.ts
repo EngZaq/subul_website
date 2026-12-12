@@ -101,3 +101,17 @@ export async function saveHabits(userId: string, selection: { habitId: string; l
 export async function saveLetterToSelf(userId: string, body: string): Promise<void> {
   check(await supabase.from('journal_entries').insert({ user_id: userId, kind: 'letter_to_self', body }))
 }
+
+export interface DailyMessage {
+  body: string
+  source: string | null
+}
+
+/** Today's approved message (RLS returns approved rows only). Null when none is approved for that day. */
+export async function getDailyMessage(dayIndex: number): Promise<DailyMessage | null> {
+  if (dayIndex < 1 || dayIndex > 120) return null
+  const row = check<{ body: string; source: string | null } | null>(
+    await supabase.from('daily_messages').select('body, source').eq('day_index', dayIndex).maybeSingle(),
+  )
+  return row ? { body: row.body, source: row.source } : null
+}

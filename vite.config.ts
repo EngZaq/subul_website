@@ -39,6 +39,15 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,png,svg,woff2,ttf}'],
+          // Amiri is only for religious quotes: cache it the first time a quote needs it, never on install.
+          globIgnores: ['**/Amiri-*'],
+          runtimeCaching: [
+            {
+              urlPattern: ({ url }) => url.pathname.startsWith('/assets/Amiri-'),
+              handler: 'CacheFirst',
+              options: { cacheName: 'quote-fonts', expiration: { maxEntries: 4 } },
+            },
+          ],
           navigateFallback: '/index.html',
           cleanupOutdatedCaches: true,
         },

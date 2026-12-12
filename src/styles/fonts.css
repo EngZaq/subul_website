@@ -23,3 +23,16 @@
   /* Arabic letters only: Fouda's digits are drawn Arabic-Indic and it lacks « » — –. Numbers stay in Thmanyah. */
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020;
 }
+
+/*
+ * Amiri (OFL 1.1) for approved religious quotes. Browsers only download it when a quote is on screen,
+ * so it never counts against Today's budget unless today's message is open.
+ * TODO before launch: subset to Arabic + WOFF2 (the OFL allows it).
+ */
+@font-face {
+  font-family: "Amiri";
+  src: url("/fonts-incoming/Amiri-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
