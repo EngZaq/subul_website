@@ -10,6 +10,7 @@ import {
 } from '@/lib/data'
 import { canPromptInstall, isIos, isStandalone, onInstallAvailability, promptInstall } from '@/lib/install'
 import { ACTIVE_CAP, monthOf, suggestHabits } from '@/lib/journey'
+import { g } from '@/lib/gender'
 import { localDay } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { IosInstallSteps } from './install-steps'
@@ -26,7 +27,7 @@ export const PRAYER_NAMES: Record<Prayer, string> = {
   fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
 }
 
-const NETWORK_ERROR = 'ما قدرنا نحفظ. تأكد من الإنترنت وجرّب كمان مرة.'
+const NETWORK_ERROR = 'ما قدرنا نحفظ، يبدو النت مقطوع. لما يرجع، نفس الزر بيكمّل.'
 
 export function Onboarding({
   userId,
@@ -60,6 +61,7 @@ export function Onboarding({
     [catalog],
   )
 
+  const gender = profile?.gender ?? 'male' // every step that uses it comes after the profile is saved
   const today = localDay()
   const cap = ACTIVE_CAP[monthOf(today)]
   const order: Step[] = ['profile', ...questions.map((_, i) => `q${i}` as Step), 'habits', 'anchor', 'reward', 'letter', 'install']
@@ -118,9 +120,9 @@ export function Onboarding({
         <div className="flex flex-1 flex-col justify-center gap-4">
           {catalogError ? (
             <>
-              <ErrorNote>ما قدرنا نجيب قائمة العادات. تأكد من الإنترنت.</ErrorNote>
+              <ErrorNote>ما قدرنا نجيب قائمة العادات. يبدو النت مقطوع.</ErrorNote>
               <Button variant="outline" onClick={() => { setCatalogError(false); getCatalog().then(setCatalog, () => setCatalogError(true)) }}>
-                جرّب كمان مرة
+                نجرّب كمان مرة
               </Button>
             </>
           ) : (
@@ -163,6 +165,7 @@ export function Onboarding({
     return (
       <HabitsStep
         top={top}
+        gender={gender}
         userId={userId}
         catalog={catalog}
         cap={cap}
@@ -175,10 +178,10 @@ export function Onboarding({
       />
     )
   }
-  if (step === 'anchor') return <AnchorStep top={top} userId={userId} initial={profile?.reminder_after ?? 'isha'} onSaved={next} />
-  if (step === 'reward') return <RewardStep top={top} userId={userId} onSaved={next} />
-  if (step === 'letter') return <LetterStep top={top} userId={userId} onSaved={next} />
-  return <InstallStep top={top} onDone={next} />
+  if (step === 'anchor') return <AnchorStep top={top} gender={gender} userId={userId} initial={profile?.reminder_after ?? 'isha'} onSaved={next} />
+  if (step === 'reward') return <RewardStep top={top} gender={gender} userId={userId} onSaved={next} />
+  if (step === 'letter') return <LetterStep top={top} gender={gender} userId={userId} onSaved={next} />
+  return <InstallStep top={top} gender={gender} onDone={next} />
 }
 
 // ---------- Steps ----------
@@ -212,9 +215,9 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
     e.preventDefault()
     const phone = normaliseWhatsapp(whatsapp)
     const errs: Record<string, string> = {}
-    if (name.trim().length < 2 || name.trim().length > 40) errs.name = 'اكتب اسمك (حرفين على الأقل).'
-    if (!gender) errs.gender = 'اختار أخ أو أخت.'
-    if (!/^\+?[0-9]{8,15}$/.test(phone)) errs.whatsapp = 'اكتب رقم واتساب صحيح، مثل 0791234567'
+    if (name.trim().length < 2 || name.trim().length > 40) errs.name = 'الاسم لازم يكون حرفين على الأقل.'
+    if (!gender) errs.gender = 'باقي اختيار المجموعة.'
+    if (!/^\+?[0-9]{8,15}$/.test(phone)) errs.whatsapp = 'رقم الواتساب مش مكتمل، مثل 0791234567'
     setErrors(errs)
     if (Object.keys(errs).length || !gender) return
     setSaving(true)
@@ -243,20 +246,20 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
       <form id="profile-form" onSubmit={submit} noValidate className="flex flex-col gap-6 pt-6">
         <div className="flex flex-col gap-2">
           <Title>أهلًا فيك</Title>
-          <Lede>عرّفنا عليك بثلاث أشياء بس.</Lede>
+          <Lede>بدنا نتعرّف عليك بثلاث أشياء بس.</Lede>
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="name">شو بتحب نناديك؟</Label>
+          <Label htmlFor="name">الاسم اللي نناديك فيه</Label>
           <Input id="name" autoComplete="given-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)}
             aria-invalid={Boolean(errors.name) || undefined} aria-describedby={errors.name ? 'name-error' : undefined} />
           {errors.name && <p id="name-error" className="text-sm text-danger">{errors.name}</p>}
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm text-text" id="gender-label">أنت</span>
+          <span className="text-sm text-text" id="gender-label">المجموعة</span>
           <div role="radiogroup" aria-labelledby="gender-label" className="grid grid-cols-2 gap-2">
-            {([['male', 'أخ'], ['female', 'أخت']] as const).map(([v, label]) => (
+            {([['male', 'الإخوة'], ['female', 'الأخوات']] as const).map(([v, label]) => (
               <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => setGender(v)}
                 className={cn(
                   'flex h-12 items-center justify-center gap-2 rounded-card border bg-surface text-base outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
@@ -267,7 +270,7 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
               </button>
             ))}
           </div>
-          <p className="text-sm text-muted">مجموعات الإخوة والأخوات منفصلة. هاي ما بتتغيّر بعدين.</p>
+          <p className="text-sm text-muted">مجموعات الإخوة والأخوات منفصلة، وهالاختيار ما بيتغيّر بعدين.</p>
           {errors.gender && <p className="text-sm text-danger">{errors.gender}</p>}
         </div>
 
@@ -277,13 +280,13 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
             placeholder="07XXXXXXXX" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)}
             aria-invalid={Boolean(errors.whatsapp) || undefined} aria-describedby="whatsapp-why" />
           <p id="whatsapp-why" className="text-sm text-muted">
-            عشان مشرفك من فريق سُبُل يطمّن عليك إذا غبت. ما بيشوفه إلا إذا وافقت.
+            عشان اللي بيتابعك من فريق سُبُل يطمّن عليك وقت الغياب. الرقم ما بيظهر إلا بموافقتك.
           </p>
           {errors.whatsapp && <p className="text-sm text-danger">{errors.whatsapp}</p>}
           <label className="mt-1 flex min-h-12 cursor-pointer items-center gap-3 rounded-card border border-line bg-surface px-4">
             <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)}
               className="size-5 shrink-0 accent-[var(--ink)]" />
-            <span className="text-base text-text">موافق إن مشرفي يشوف رقمي</span>
+            <span className="text-base text-text">بوافق إن رقمي يظهر للي بيتابعني من الفريق</span>
           </label>
         </div>
       </form>
@@ -292,9 +295,10 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
 }
 
 function HabitsStep({
-  top, userId, catalog, cap, initial, onSaved,
+  top, gender, userId, catalog, cap, initial, onSaved,
 }: {
   top: ReactNode
+  gender: Gender
   userId: string
   catalog: CatalogHabit[]
   cap: number
@@ -337,7 +341,7 @@ function HabitsStep({
       <div className="flex flex-col gap-6 pt-6">
         <div className="flex flex-col gap-2">
           <Title>اقتراحنا لبدايتك</Title>
-          <Lede>كل عادة بحدّ بتقدر تثبت عليه كل يوم. اضغط على أي وحدة لتغيّر مستواها.</Lede>
+          <Lede>{g(gender, 'كل عادة بحدّ بتقدر تثبت عليه كل يوم. اضغط على أي وحدة لتغيّر مستواها.', 'كل عادة بحدّ بتقدري تثبتي عليه كل يوم. اضغطي على أي وحدة لتغيّري مستواها.')}</Lede>
         </div>
 
         <ul className="flex flex-col gap-2">
@@ -358,7 +362,7 @@ function HabitsStep({
                   </button>
                   <Button variant="ghost" size="sm" className="text-muted"
                     onClick={() => setChosen((cs) => cs.filter((x) => x.habitId !== c.habitId))}>
-                    شيلها
+                    {g(gender, 'شيلها', 'شيليها')}
                   </Button>
                 </div>
                 {expanded && (
@@ -383,9 +387,9 @@ function HabitsStep({
           <div className="flex flex-col gap-2">
             <h2 className="text-sm text-muted">
               {full ? (
-                <>بهالشهر بنبدأ بـ<span className="num">{cap}</span> عادات. شيل وحدة لتضيف غيرها.</>
+                <>بهالشهر بنبدأ بـ<span className="num">{cap}</span> عادات. {g(gender, 'شيل وحدة لتضيف غيرها.', 'شيلي وحدة لتضيفي غيرها.')}</>
               ) : (
-                'عادات ثانية بتقدر تضيفها'
+                g(gender, 'عادات ثانية بتقدر تضيفها', 'عادات ثانية بتقدري تضيفيها')
               )}
             </h2>
             <ul className="flex flex-wrap gap-2">
@@ -412,7 +416,7 @@ function HabitsStep({
   )
 }
 
-function AnchorStep({ top, userId, initial, onSaved }: { top: ReactNode; userId: string; initial: Prayer; onSaved: () => void }) {
+function AnchorStep({ top, gender, userId, initial, onSaved }: { top: ReactNode; gender: Gender; userId: string; initial: Prayer; onSaved: () => void }) {
   const [value, setValue] = useState<Prayer>(initial)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -431,8 +435,8 @@ function AnchorStep({ top, userId, initial, onSaved }: { top: ReactNode; userId:
     <Screen top={top} footer={<>{error && <ErrorNote>{error}</ErrorNote>}<Button size="lg" onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" aria-hidden />}تمام</Button></>}>
       <div className="flex flex-col gap-6 pt-6">
         <div className="flex flex-col gap-2">
-          <Title>بعد أي صلاة رح تسجّل يومك؟</Title>
-          <Lede>بنذكّرك مرة وحدة بعدها، وإذا سجّلت قبل ما بنذكّرك أصلًا.</Lede>
+          <Title>{g(gender, 'بعد أي صلاة رح تسجّل يومك؟', 'بعد أي صلاة رح تسجّلي يومك؟')}</Title>
+          <Lede>{g(gender, 'بنذكّرك مرة وحدة بعدها، وإذا سجّلت قبل ما بنذكّرك أصلًا.', 'بنذكّرك مرة وحدة بعدها، وإذا سجّلتي قبل ما بنذكّرك أصلًا.')}</Lede>
         </div>
         <ChoiceList label="صلاة التذكير" value={value} onChange={setValue}
           options={(Object.keys(PRAYER_NAMES) as Prayer[]).map((p) => ({ value: p, label: PRAYER_NAMES[p] }))} />
@@ -441,7 +445,7 @@ function AnchorStep({ top, userId, initial, onSaved }: { top: ReactNode; userId:
   )
 }
 
-function RewardStep({ top, userId, onSaved }: { top: ReactNode; userId: string; onSaved: () => void }) {
+function RewardStep({ top, gender, userId, onSaved }: { top: ReactNode; gender: Gender; userId: string; onSaved: () => void }) {
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -466,8 +470,8 @@ function RewardStep({ top, userId, onSaved }: { top: ReactNode; userId: string; 
     }>
       <div className="flex flex-col gap-6 pt-6">
         <div className="flex flex-col gap-2">
-          <Title>لما تثبت أسبوع، كيف رح تكافئ حالك؟</Title>
-          <Lede>اكتبها بإيدك. رح نذكّرك فيها لما توصل.</Lede>
+          <Title>{g(gender, 'لما تثبت أسبوع، كيف رح تكافئ حالك؟', 'لما تثبتي أسبوع، كيف رح تكافئي حالك؟')}</Title>
+          <Lede>{g(gender, 'اكتبها بإيدك. رح نذكّرك فيها لما توصل.', 'اكتبيها بإيدك. رح نذكّرك فيها لما توصلي.')}</Lede>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="reward" className="sr-only">مكافأتك</Label>
@@ -480,7 +484,7 @@ function RewardStep({ top, userId, onSaved }: { top: ReactNode; userId: string; 
   )
 }
 
-function LetterStep({ top, userId, onSaved }: { top: ReactNode; userId: string; onSaved: () => void }) {
+function LetterStep({ top, gender, userId, onSaved }: { top: ReactNode; gender: Gender; userId: string; onSaved: () => void }) {
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -506,19 +510,19 @@ function LetterStep({ top, userId, onSaved }: { top: ReactNode; userId: string; 
       <div className="flex flex-col gap-6 pt-6">
         <div className="flex flex-col gap-2">
           <Title>رسالة لنفسك</Title>
-          <Lede>اكتب لحالك بأول ليلة من رمضان. بتضل مقفلة لهداك اليوم، وما بتظهر لحدا غيرك.</Lede>
+          <Lede>{g(gender, 'اكتب', 'اكتبي')} لحالك بأول ليلة من رمضان. بتضل مقفلة لهداك اليوم، وما بتظهر لحدا غيرك.</Lede>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="letter" className="sr-only">الرسالة</Label>
           <Textarea id="letter" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder="شو بتتمنى تكون وصلت له لما يهلّ رمضان؟" className="min-h-48" />
+            placeholder={g(gender, 'شو بتتمنى تكون وصلت له لما يهلّ رمضان؟', 'شو بتتمني تكوني وصلتي له لما يهلّ رمضان؟')} className="min-h-48" />
         </div>
       </div>
     </Screen>
   )
 }
 
-function InstallStep({ top, onDone }: { top: ReactNode; onDone: () => void }) {
+function InstallStep({ top, gender, onDone }: { top: ReactNode; gender: Gender; onDone: () => void }) {
   const canPrompt = useSyncExternalStore(onInstallAvailability, canPromptInstall)
   const standalone = isStandalone()
   const ios = isIos()
@@ -529,10 +533,10 @@ function InstallStep({ top, onDone }: { top: ReactNode; onDone: () => void }) {
   return (
     <Screen top={top} footer={
       ios ? (
-        <Button size="lg" variant="outline" onClick={onDone}>كمّل هون هالمرة</Button>
+        <Button size="lg" variant="outline" onClick={onDone}>بكمّل هون هالمرة</Button>
       ) : (
         <>
-          <Button size="lg" onClick={async () => { await promptInstall(); onDone() }}>ضيفه للشاشة الرئيسية</Button>
+          <Button size="lg" onClick={async () => { await promptInstall(); onDone() }}>إضافة للشاشة الرئيسية</Button>
           <Button size="lg" variant="ghost" className="text-muted" onClick={onDone}>بعدين</Button>
         </>
       )
@@ -542,7 +546,7 @@ function InstallStep({ top, onDone }: { top: ReactNode; onDone: () => void }) {
           <Title>خلّيه قريب منك</Title>
           <Lede>
             {ios
-              ? 'لما يكون على شاشتك الرئيسية، بيفتح بلمسة وبتوصلك التذكيرات. بالتطبيق رح تدخل مرة وحدة كمان بنفس الإيميل.'
+              ? `لما يكون على شاشتك الرئيسية، بيفتح بلمسة وبتوصلك التذكيرات. بالتطبيق رح ${g(gender, 'تدخل', 'تدخلي')} مرة وحدة كمان بنفس الإيميل.`
               : 'لما يكون على شاشتك الرئيسية، بيفتح بلمسة وبيشتغل حتى بدون نت.'}
           </Lede>
         </div>
