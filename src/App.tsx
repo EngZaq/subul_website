@@ -80,9 +80,9 @@ export function App() {
   if (session.status === 'signed-out') return <SignIn linkError={session.linkError} />
   if (loadError)
     return (
-      <Screen footer={<Button size="lg" onClick={() => userId && load(userId)}>جرّب كمان مرة</Button>}>
+      <Screen footer={<Button size="lg" onClick={() => userId && load(userId)}>نجرّب كمان مرة</Button>}>
         <div className="flex flex-1 flex-col justify-center">
-          <ErrorNote>ما قدرنا نجيب بياناتك. تأكد من الإنترنت وجرّب كمان مرة.</ErrorNote>
+          <ErrorNote>ما قدرنا نجيب بياناتك. يبدو النت مقطوع.</ErrorNote>
         </div>
       </Screen>
     )

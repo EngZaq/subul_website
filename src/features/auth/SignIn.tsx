@@ -19,11 +19,11 @@ const iosInSafari = isIos() && !isStandalone()
 function messageFor(error: { message?: string; status?: number; code?: string } | null): string {
   if (!error) return ''
   if (error.status === 429 || error.code === 'over_email_send_rate_limit')
-    return 'طلبت رموز كثير ورا بعض. استنى دقيقة وجرّب كمان مرة.'
+    return 'انطلبت رموز كثير ورا بعض. خلّينا نستنى دقيقة ونجرّب كمان مرة.'
   if (error.code === 'otp_expired' || error.code === 'invalid_otp' || /token|otp|expired/i.test(error.message ?? ''))
-    return 'الرمز مش صحيح أو خلصت مدته. جرّب كمان مرة أو اطلب رمز جديد.'
-  if (/captcha/i.test(error.message ?? '')) return 'ما قدرنا نكمّل التحقق. حدّث الصفحة وجرّب كمان مرة.'
-  return 'ما قدرنا نوصل. تأكد من الإنترنت وجرّب كمان مرة.'
+    return 'الرمز مش صحيح أو خلصت مدته. ممكن نجرّب كمان مرة، أو نبعت رمز جديد.'
+  if (/captcha/i.test(error.message ?? '')) return 'ما قدرنا نكمّل التحقق. تحديث الصفحة غالبًا بيحلّها.'
+  return 'ما قدرنا نوصل. يبدو النت مقطوع، وأول ما يرجع بنكمّل.'
 }
 
 export function SignIn({ linkError }: { linkError?: string }) {
@@ -34,7 +34,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
   const [token, setToken] = useState<string | null>(null)
   const [pending, setPending] = useState<'send' | 'verify' | 'google' | null>(null)
   const [waitingForCheck, setWaitingForCheck] = useState(false)
-  const [error, setError] = useState(linkError ? 'الرابط خلصت مدته أو استُخدم قبل. اطلب رمز جديد.' : '')
+  const [error, setError] = useState(linkError ? 'الرابط خلصت مدته أو انستخدم قبل، فخلّينا نبعت رمز جديد.' : '')
   const [captchaFailed, setCaptchaFailed] = useState(false)
   const [resendIn, setResendIn] = useState(0)
   const turnstile = useRef<TurnstileHandle>(null)
@@ -75,7 +75,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
 
   function onSubmitEmail(e: FormEvent) {
     e.preventDefault()
-    if (!EMAIL.test(email.trim())) return setError('اكتب إيميلك كامل، مثل name@example.com')
+    if (!EMAIL.test(email.trim())) return setError('الإيميل لازم يكون كامل، مثل name@example.com')
     if (token) void sendCode(token)
     else {
       sendWhenReady.current = true
@@ -166,7 +166,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
             {error && <span id="code-error"><ErrorNote>{error}</ErrorNote></span>}
             <Button type="submit" size="lg" disabled={!online || pending === 'verify' || code.length !== 6}>
               {pending === 'verify' && <Loader2 className="animate-spin" aria-hidden />}
-              ادخل
+              دخول
             </Button>
             <div className="flex items-center justify-between gap-2">
               <Button
@@ -196,14 +196,14 @@ export function SignIn({ linkError }: { linkError?: string }) {
                 }}
               >
                 <ArrowRight aria-hidden />
-                غيّر الإيميل
+                تغيير الإيميل
               </Button>
             </div>
           </form>
         )}
         {/* One check for both steps, so "send a new code" works without reloading. */}
         <Turnstile ref={turnstile} onToken={onToken} onError={() => setCaptchaFailed(true)} />
-        {captchaFailed && <ErrorNote>ما قدرنا نحمّل خطوة التحقق. حدّث الصفحة وجرّب كمان مرة.</ErrorNote>}
+        {captchaFailed && <ErrorNote>ما قدرنا نحمّل خطوة التحقق. تحديث الصفحة غالبًا بيحلّها.</ErrorNote>}
         </>
       }
     >
@@ -212,28 +212,28 @@ export function SignIn({ linkError }: { linkError?: string }) {
         {step === 'email' ? (
           <div className="flex flex-col gap-3">
             <Title>رحلة رمضان</Title>
-            <Lede>عادات صغيرة كل يوم، بتكبر معك من رجب لرمضان، ومعك مشرف من فريق سُبُل.</Lede>
+            <Lede>عادات صغيرة كل يوم، بتكبر معك من رجب لرمضان، ومعك حدا من فريق سُبُل بيتابعك.</Lede>
             {iosInSafari && (
               <details className="group rounded-card border border-line bg-surface">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-base text-sky-strong outline-none focus-visible:ring-2 focus-visible:ring-sky-strong rounded-card">
-                  على الآيفون؟ ضيفه للشاشة الرئيسية أول
+                  على الآيفون؟ الأفضل يكون على الشاشة الرئيسية أول
                 </summary>
                 <div className="flex flex-col gap-3 border-t border-line p-4">
                   <IosInstallSteps />
-                  <p className="text-sm text-muted">بعدها ادخل من التطبيق نفسه، عشان يضل دخولك محفوظ وتوصلك التذكيرات.</p>
+                  <p className="text-sm text-muted">بعدها بيكون الدخول من التطبيق نفسه، عشان يضل محفوظ وتوصلك التذكيرات.</p>
                 </div>
               </details>
             )}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <Title>شيّك على إيميلك</Title>
+            <Title>وصلك رمز على إيميلك</Title>
             <Lede>
               بعتنالك رمز من 6 أرقام على{' '}
               <bdi dir="ltr" className="text-text">
                 {email.trim()}
               </bdi>
-              . اكتبه تحت، أو افتح الرابط اللي بالإيميل من نفس الجهاز.
+              . مكانه تحت، والرابط اللي بالإيميل كمان بيدخّلك إذا انفتح من نفس الجهاز.
             </Lede>
           </div>
         )}
@@ -241,7 +241,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
       {!online && (
         <p role="status" className="mb-2 flex items-center gap-2 rounded-card border border-dashed border-line bg-surface p-4 text-sm text-muted">
           <WifiOff aria-hidden className="size-4 shrink-0" />
-          الدخول بحتاج إنترنت. أول ما يرجع النت، كمّل من هون.
+          الدخول بحتاج إنترنت. أول ما يرجع النت، بنكمّل من هون.
         </p>
       )}
     </Screen>
