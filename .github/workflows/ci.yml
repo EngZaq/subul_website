@@ -88,3 +88,25 @@ jobs:
           if grep -qE 'FAIL|ERROR' db-tests.log; then echo "RLS checks failed"; exit 1; fi
           echo "PASS lines: $(grep -c PASS db-tests.log)"
           grep -q PASS db-tests.log
+
+  supabase:
+    # pgTAP on a real local Supabase stack (auth schema, roles and grants exactly as on Supabase).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start local Supabase (migrations + seed)
+        run: npx supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,postgres-meta
+
+      - name: pgTAP (supabase/tests)
+        run: npx supabase test db

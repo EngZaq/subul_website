@@ -1,0 +1,129 @@
+-- pgTAP port of db-tests/rls_test.sql: the same users (A, B, M, F, AD) and the same 33 cases, in order.
+-- Run with: npx supabase test db
+-- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(33);
+
+insert into auth.users (id) values
+  ('aaaaaaaa-0000-0000-0000-000000000001'), ('bbbbbbbb-0000-0000-0000-000000000002'),
+  ('cccccccc-0000-0000-0000-000000000003'), ('dddddddd-0000-0000-0000-000000000004'),
+  ('eeeeeeee-0000-0000-0000-000000000005');
+
+create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+-- 1) Everyone creates their own profile; nobody can create someone else's or make themselves admin.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.profiles (id, display_name, gender, whatsapp) values ('aaaaaaaa-0000-0000-0000-000000000001', 'أحمد', 'male', '0791234567');
+select throws_ok($$insert into public.profiles (id, display_name, gender, whatsapp) values ('bbbbbbbb-0000-0000-0000-000000000002', 'دخيل', 'male', '0791111111')$$, null, null, 'create a profile for another user');
+select throws_ok($$update public.profiles set role = 'admin' where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, null, null, 'participant promotes self to admin');
+select throws_ok($$update public.profiles set group_id = gen_random_uuid() where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, null, null, 'participant moves self to a group');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select throws_ok($$insert into public.profiles (id, display_name, gender) values ('bbbbbbbb-0000-0000-0000-000000000002', 'بلال', 'male')$$, null, null, 'sign up without a WhatsApp number');
+insert into public.profiles (id, display_name, gender, whatsapp, whatsapp_visible_to_mentor) values ('bbbbbbbb-0000-0000-0000-000000000002', 'بلال', 'male', '0797654321', true);
+reset role;
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003');
+insert into public.profiles (id, display_name, gender, whatsapp) values ('cccccccc-0000-0000-0000-000000000003', 'مشرف', 'male', '0790000001');
+reset role;
+select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
+insert into public.profiles (id, display_name, gender, whatsapp) values ('dddddddd-0000-0000-0000-000000000004', 'فاطمة', 'female', '0790000002');
+reset role;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+insert into public.profiles (id, display_name, gender, whatsapp) values ('eeeeeeee-0000-0000-0000-000000000005', 'مسؤول', 'male', '0790000003');
+reset role;
+
+-- Bootstrap the first admin from the dashboard (service role), never from the app.
+update public.profiles set role = 'admin' where id = 'eeeeeeee-0000-0000-0000-000000000005';
+
+-- 2) Admin builds a men's group led by M with A and B. A woman cannot be put in it.
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+insert into public.habits (id, name_ar, approved) values ('quran', 'القرآن', true), ('leave_habit', 'عادة أتركها', true)
+  on conflict (id) do update set approved = true;
+update public.habits set is_private = true where id = 'leave_habit';
+insert into public.groups (id, name, gender) values ('11111111-0000-0000-0000-000000000001', 'مجموعة الفجر', 'male');
+select public.admin_set_member('cccccccc-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000001', 'mentor');
+update public.groups set mentor_id = 'cccccccc-0000-0000-0000-000000000003' where id = '11111111-0000-0000-0000-000000000001';
+select public.admin_set_member('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'participant');
+select public.admin_set_member('bbbbbbbb-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'participant');
+select throws_ok($$select public.admin_set_member('dddddddd-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', 'participant')$$, null, null, 'put a sister in a brothers group');
+insert into public.collective_goals (id, title_ar, unit_ar, target, daily_cap) values ('khatma', 'ختمة جماعية', 'صفحة', 100000, 40)
+  on conflict (id) do update set active = true;
+reset role;
+
+-- 3) A logs today. Writing a week ago is refused. A cannot see B's logs.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 'fajr', 'on_time');
+insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', public.local_today('aaaaaaaa-0000-0000-0000-000000000001') - 1, 'isha', 'late');
+insert into public.user_habits (user_id, habit_id, level) values ('aaaaaaaa-0000-0000-0000-000000000001', 'quran', 1), ('aaaaaaaa-0000-0000-0000-000000000001', 'leave_habit', 0);
+insert into public.habit_logs (user_id, day, habit_id, level_done) values ('aaaaaaaa-0000-0000-0000-000000000001', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 'quran', 1);
+insert into public.journal_entries (user_id, kind, body) values ('aaaaaaaa-0000-0000-0000-000000000001', 'secret_deed', 'صدقة لا يعلمها أحد');
+select throws_ok($$insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', current_date - 7, 'asr', 'on_time')$$, null, null, 'back-fill a week ago');
+select throws_ok($$insert into public.prayer_logs (user_id, day, prayer, status) values ('bbbbbbbb-0000-0000-0000-000000000002', current_date, 'asr', 'missed')$$, null, null, 'write a log for someone else');
+select throws_ok($$insert into public.goal_contributions (user_id, goal_id, day, amount) values ('aaaaaaaa-0000-0000-0000-000000000001', 'khatma', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 5000)$$, null, null, 'inflate the collective counter');
+insert into public.goal_contributions (user_id, goal_id, day, amount) values ('aaaaaaaa-0000-0000-0000-000000000001', 'khatma', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 20);
+select is((select count(*)::int from public.day_logs where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'), 2, 'logs mark the day as active');
+select throws_ok($$insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 'asr', 'excused')$$, null, null, 'brother marks excused');
+select throws_ok($$insert into public.user_habits (user_id, habit_id) values ('aaaaaaaa-0000-0000-0000-000000000001', 'qiyam')$$, null, null, 'add a habit the reviewer has not approved');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('aaaaaaaa-0000-0000-0000-000000000001', 'https://push.example/abc', 'k', 'a');
+reset role;
+
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select is_empty($$select * from public.prayer_logs$$, 'B sees none of A''s prayers');
+select is_empty($$select * from public.journal_entries$$, 'B sees none of A''s journal');
+select is_empty($$select * from public.push_subscriptions$$, 'B sees none of A''s push subscriptions');
+select is((select count(*)::int from public.profiles), 1, 'B sees only own profile');
+select is_empty($$select * from public.mentor_group_summary()$$, 'B is not a mentor, summary empty');
+select throws_ok($$select public.admin_set_member('bbbbbbbb-0000-0000-0000-000000000002', null, 'admin')$$, null, null, 'participant calls admin function');
+reset role;
+
+-- 4) The mentor sees a summary of his group only: no prayers, no journals, no private habit, and
+--    a WhatsApp number only for members who agreed to share it.
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003');
+select is_empty($$select * from public.prayer_logs$$, 'mentor cannot read raw prayer logs');
+select is_empty($$select * from public.journal_entries$$, 'mentor cannot read journals');
+select is((select count(*)::int from public.mentor_group_summary()), 2, 'mentor summary lists his two members');
+select is((select count(*)::int from public.mentor_group_summary() where whatsapp is not null), 1, 'only the member who agreed shows a number');
+select is((select count(*)::int from public.mentor_group_summary() where active_habits::text like '%أتركها%'), 0, 'private habit hidden from mentor');
+reset role;
+
+-- 5) The sister sees nothing from the brothers' group, including the group race.
+select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
+select is_empty($$select * from public.groups$$, 'sister cannot see brothers group');
+select throws_ok($$insert into public.prayer_logs (user_id, day, prayer, status) values ('dddddddd-0000-0000-0000-000000000004', public.local_today('dddddddd-0000-0000-0000-000000000004'), 'fajr', 'jamaah')$$, null, null, 'sister marks jamaah');
+insert into public.prayer_logs (user_id, day, prayer, status) values ('dddddddd-0000-0000-0000-000000000004', public.local_today('dddddddd-0000-0000-0000-000000000004'), 'fajr', 'excused');
+select is_empty($$select * from public.group_race(current_date - 6)$$, 'group race shows same-gender groups only');
+reset role;
+
+-- 6) Anonymous visitors get nothing.
+set local role anon;
+select throws_ok($$select * from public.profiles$$, null, null, 'anon reads profiles');
+select throws_ok($$select * from public.daily_messages$$, null, null, 'anon reads messages');
+select throws_ok($$select public.goal_total('khatma')$$, null, null, 'anon calls a function');
+select throws_ok($$select * from public.mentor_group_summary()$$, null, null, 'anon calls the mentor summary');
+reset role;
+
+-- 7) Small crowds stay anonymous: the Fajr share is hidden under 30 people.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select is(public.fajr_ahead_share(public.local_today('aaaaaaaa-0000-0000-0000-000000000001')), null, 'fajr share hidden under 30 people');
+select is(public.goal_total('khatma'), 20::bigint, 'collective total sums contributions');
+
+-- 8) Deleting my account removes everything I own.
+select public.delete_my_account();
+reset role;
+select is_empty($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.prayer_logs where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$,
+  'account deletion removes all personal rows');
+
+-- 9) Every table in public has RLS on.
+select is_empty($$select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity$$, 'RLS is on for every public table');
+
+select * from finish();
+rollback;
