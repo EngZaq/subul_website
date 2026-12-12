@@ -61,20 +61,6 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Install Playwright (Chromium)
-        run: npx playwright install --with-deps chromium
-
-      - name: Playwright
-        run: npx playwright test --project=chromium
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
       - name: RLS checks (db-tests/run.sh on postgres:16)
         shell: bash # -eo pipefail, so a failing run.sh is not hidden by tee
         env:
@@ -90,7 +76,7 @@ jobs:
           grep -q PASS db-tests.log
 
   supabase:
-    # pgTAP on a real local Supabase stack (auth schema, roles and grants exactly as on Supabase).
+    # pgTAP and Playwright on a real local Supabase stack (auth schema, roles and grants exactly as on Supabase).
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -105,8 +91,34 @@ jobs:
 
       - run: npm ci
 
-      - name: Start local Supabase (migrations + seed)
-        run: npx supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,postgres-meta
+      - name: Start local Supabase (migrations + seed, auth, Mailpit)
+        run: npx supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,postgres-meta,realtime,storage-api
 
       - name: pgTAP (supabase/tests)
         run: npx supabase test db
+
+      - name: Local public config for the build (URL, publishable key, Turnstile test key)
+        run: |
+          npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=' | tr -d '"' \
+            | sed -e 's/^API_URL=/VITE_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/VITE_SUPABASE_PUBLISHABLE_KEY=/' > .env.local
+          echo 'VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA' >> .env.local
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright (real headers via wrangler dev, real auth via local Supabase)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_HIDE_BANNER: 'true'
+        run: npx playwright test --project=chromium
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

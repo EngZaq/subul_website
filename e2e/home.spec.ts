@@ -20,13 +20,13 @@ async function waitForServiceWorker(page: Page) {
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
 }
 
-test('home page is Arabic, RTL, titled, and has no console or CSP errors', async ({ page }) => {
+test('sign-in page is Arabic, RTL, titled, and has no console or CSP errors', async ({ page }) => {
   const problems = collectProblems(page)
   const response = await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
   await expect(page).toHaveTitle('سُبُل — رحلة رمضان')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('سُبُل')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('رحلة رمضان')
 
   const csp = response?.headers()['content-security-policy'] ?? ''
   expect(csp).toContain("default-src 'self'")
@@ -53,7 +53,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await waitForServiceWorker(page)
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('سُبُل')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('رحلة رمضان')
   await expect(page.getByRole('status')).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByRole('status')).toBeHidden()
