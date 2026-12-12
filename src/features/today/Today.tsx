@@ -10,6 +10,7 @@ import {
 import { canStillLog, daysToRamadan, isDayKept, journeyDay } from '@/lib/journey'
 import { formatTime, placeFor, prayerTimes, requestPlace, type Place } from '@/lib/prayer-times'
 import { addDays, localDay, localHour } from '@/lib/time'
+import { g } from '@/lib/gender'
 import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
@@ -81,7 +82,7 @@ export function Today({
             باقي على رمضان <span className="num">{daysToRamadan(today)}</span> يوم
           </p>
         )}
-        {viewing === 'yesterday' && <p className="text-sm text-muted">بتقدر تسجّل أمس لحد الظهر.</p>}
+        {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
       </header>
 
       {!entry ? (
@@ -97,6 +98,7 @@ export function Today({
             sync={sync}
             rejected={rejected}
             hardDay={entry.hardDay}
+            gender={profile.gender}
           />
           <PrayerChips
             day={day}
@@ -125,13 +127,13 @@ export function Today({
             {!kept && !entry.hardDay && (
               <button type="button" onClick={() => log(hardDayOps(day, activeIds, entry))}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                اليوم صعب؟ خفّف للحد الأدنى
+                {g(profile.gender, 'اليوم صعب؟ خفّف للحد الأدنى', 'اليوم صعب؟ خفّفي للحد الأدنى')}
               </button>
             )}
             {viewing === 'today' && canLogYesterday && (
               <button type="button" onClick={() => { setViewing('yesterday'); setCelebrate(false) }}
                 className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                سجّل أمس (لحد الظهر)
+                تسجيل أمس (لحد الظهر)
               </button>
             )}
             {viewing === 'yesterday' && (
@@ -160,8 +162,9 @@ function TodaySkeleton() {
 // ---------- Garden card ----------
 
 function GardenCard({
-  kept, left, total, celebrate, journeyDay, sync, rejected, hardDay,
+  kept, left, total, celebrate, journeyDay, sync, rejected, hardDay, gender,
 }: {
+  gender: Profile['gender']
   kept: boolean
   left: number
   total: number
@@ -211,7 +214,7 @@ function GardenCard({
           {!opened ? (
             <button type="button" onClick={() => { tap(); setOpened(true) }}
               className="min-h-12 self-start rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-              افتح رسالة اليوم
+              {g(gender, 'افتح رسالة اليوم', 'افتحي رسالة اليوم')}
             </button>
           ) : (
             <motion.figure initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
@@ -305,7 +308,7 @@ function PrayerChips({
       {!place && (
         <button type="button" onClick={() => requestPlace().then(setPlace, () => undefined)}
           className="min-h-12 self-start text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-          اعرض أوقات الصلاة حسب موقعك
+          أوقات الصلاة حسب موقعي
         </button>
       )}
       <AnimatePresence initial={false}>
@@ -327,7 +330,7 @@ function PrayerChips({
             {entry.prayers[open] && (
               <button type="button" onClick={() => { onLog(open, null); setOpen(null) }}
                 className="h-12 w-full rounded-pill text-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
-                امسح
+                مسح
               </button>
             )}
           </motion.div>
