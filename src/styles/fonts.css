@@ -1,0 +1,25 @@
+/*
+ * Self-hosted fonts, served exactly as delivered (byte-identical; no subsetting, no conversion).
+ *   - Thmanyah Sans: its license forbids any modification, so we ship thmanyah's own WOFF2.
+ *   - Fouda Naskh: Subul's purchased font; the license file is not available yet, so it ships as delivered.
+ * The originals live in fonts-incoming/ (gitignored, never committed). Vite copies them into dist/assets
+ * with hashed names. Missing files (CI) fall back to the system font; scripts/check-fonts.mjs guards deploys.
+ * One Thmanyah weight only, to stay inside DESIGN.md's 150 KB budget on Today (see docs/FONTS.md).
+ */
+@font-face {
+  font-family: "Thmanyah";
+  src: url("/fonts-incoming/thmanyah typeface/thmanyahsans/woff2/thmanyahsans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fouda Naskh";
+  src: url("/fonts-incoming/FoudaNaskh.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* Arabic letters only: Fouda's digits are drawn Arabic-Indic and it lacks « » — –. Numbers stay in Thmanyah. */
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020;
+}

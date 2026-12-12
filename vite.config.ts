@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { fontsGuard } from './build/fonts-guard'
 import { securityHeaders } from './build/security-headers'
 
 const APP_NAME = 'سُبُل — رحلة رمضان'
@@ -12,6 +13,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
     plugins: [
+      fontsGuard(process.cwd()),
       react(),
       tailwindcss(),
       VitePWA({
@@ -36,7 +38,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+          globPatterns: ['**/*.{js,css,html,png,svg,woff2,ttf}'],
           navigateFallback: '/index.html',
           cleanupOutdatedCaches: true,
         },

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./styles/tokens.css";
+@import "./styles/fonts.css";
 
 /* Dark mode follows the device (DESIGN.md: light + dark). No toggle, so no inline script. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
@@ -79,6 +80,7 @@
   html {
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
+    font-synthesis: none; /* one Thmanyah weight only (docs/FONTS.md): never fake a bold */
   }
   body {
     @apply bg-background text-base text-foreground antialiased;
