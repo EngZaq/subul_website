@@ -9,7 +9,7 @@ test('a new person signs in with an email code, finishes onboarding and reaches 
   const started = Date.now()
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/welcome$/)
+  await expect(page).toHaveURL(/\/onboarding$/)
   await finishOnboarding(page)
   await expect(page).toHaveURL(/\/today$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('من رحلتك')
@@ -27,7 +27,7 @@ test('a new person signs in with an email code, finishes onboarding and reaches 
 })
 
 test('a wrong code is refused calmly', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/start')
   await page.getByLabel('إيميلك').fill(`wrong-${Date.now()}@example.com`)
   await page.getByRole('button', { name: 'ابعتلي رمز الدخول' }).click()
   await page.getByLabel('رمز الدخول').fill('000000')

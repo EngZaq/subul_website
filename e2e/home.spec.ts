@@ -22,7 +22,7 @@ async function waitForServiceWorker(page: Page) {
 
 test('sign-in page is Arabic, RTL, titled, and has no console or CSP errors', async ({ page }) => {
   const problems = collectProblems(page)
-  const response = await page.goto('/')
+  const response = await page.goto('/start')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
   await expect(page).toHaveTitle('سُبُل — رحلة رمضان')
@@ -49,7 +49,7 @@ test('manifest is installable: Arabic, RTL, standalone, icons reachable', async 
 })
 
 test('works offline after the first visit', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/start')
   await waitForServiceWorker(page)
   await context.setOffline(true)
   await page.reload()

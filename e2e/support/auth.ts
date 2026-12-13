@@ -20,7 +20,7 @@ export async function codeFor(email: string): Promise<string> {
 }
 
 export async function signIn(page: Page, email = newEmail()) {
-  await page.goto('/')
+  await page.goto('/start')
   await page.getByLabel('إيميلك').fill(email)
   await page.getByRole('button', { name: 'ابعتلي رمز الدخول' }).click()
   await expect(page.getByLabel('رمز الدخول')).toBeVisible({ timeout: 20_000 })
@@ -32,9 +32,11 @@ export async function signIn(page: Page, email = newEmail()) {
 /** Answers every onboarding question with "not yet", accepts the suggestion, skips the optional steps. */
 export async function finishOnboarding(page: Page, { name = 'زيد', sister = false } = {}) {
   await page.getByLabel('الاسم اللي نناديك فيه').fill(name)
-  await page.getByRole('radio', { name: sister ? 'الأخوات' : 'الإخوة', exact: true }).click()
-  await page.getByLabel('رقم الواتساب').fill('0791234567')
+  await page.getByRole('radio', { name: sister ? 'بنت' : 'شب', exact: true }).click()
+  await page.getByLabel('رقم الهاتف (واتساب)').fill('0791234567')
   await page.getByRole('button', { name: 'يلا نكمّل' }).click()
+  // The letter from Subul shows once, when its text is approved (always, locally).
+  await page.getByRole('button', { name: 'يلا نبلّش' }).click()
   const accept = page.getByRole('button', { name: 'تمام، هدول عاداتي' })
   while (!(await accept.isVisible())) {
     const notYet = page.getByRole('radio', { name: 'لسا ما بلّشت' })

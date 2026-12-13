@@ -43,7 +43,7 @@ test('a sister never sees masculine-only wording, from sign-in to Today', async 
   const email = newEmail()
 
   // Sign-in (gender unknown: everything neutral), with the iPhone card open and both error messages.
-  await page.goto('/')
+  await page.goto('/start')
   await page.getByText('على الآيفون؟').click()
   await page.getByLabel('إيميلك').fill('not-an-email')
   await page.getByRole('button', { name: 'ابعتلي رمز الدخول' }).click()
@@ -61,9 +61,19 @@ test('a sister never sees masculine-only wording, from sign-in to Today', async 
   await page.getByRole('button', { name: 'يلا نكمّل' }).click()
   await collect(page, 'profile')
   await page.getByLabel('الاسم اللي نناديك فيه').fill('فاطمة')
-  await page.getByRole('radio', { name: 'الأخوات', exact: true }).click()
-  await page.getByLabel('رقم الواتساب').fill('0791234567')
+  await page.getByRole('radio', { name: 'بنت', exact: true }).click()
+  await page.getByLabel('رقم الهاتف (واتساب)').fill('0791234567')
+  // Why we ask for the number: the privacy page opens in place and keeps what was typed.
+  await page.getByRole('button', { name: 'ليش بنطلب رقمك؟' }).click()
+  await collect(page, 'privacy')
+  await page.getByRole('button', { name: 'رجوع' }).click()
+  await expect(page.getByLabel('الاسم اللي نناديك فيه')).toHaveValue('فاطمة')
   await page.getByRole('button', { name: 'يلا نكمّل' }).click()
+
+  // The letter from Subul, in its feminine form.
+  await expect(page.getByRole('button', { name: 'يلا نبلّش' })).toBeEnabled()
+  await collect(page, 'letter from Subul')
+  await page.getByRole('button', { name: 'يلا نبلّش' }).click()
 
   // Questions (all answered "not yet").
   const accept = page.getByRole('button', { name: 'تمام، هدول عاداتي' })
