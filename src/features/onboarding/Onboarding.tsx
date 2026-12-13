@@ -1,13 +1,14 @@
-import { ArrowRight, Check, Loader2, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Loader2, Lock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { ChoiceList } from '@/components/choice'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import {
-  createProfile, getCatalog, saveHabits, saveLetterToSelf, updateProfile,
-  type CatalogHabit, type Gender, type Prayer, type Profile,
+  createProfile, getCatalog, getPublicText, saveHabits, saveLetterToSelf, updateProfile,
+  type CatalogHabit, type Gender, type Prayer, type Profile, type PublicText,
 } from '@/lib/data'
+import { Privacy } from '@/features/privacy/Privacy'
 import { canPromptInstall, isIos, isStandalone, onInstallAvailability, promptInstall } from '@/lib/install'
 import { ACTIVE_CAP, monthOf, suggestHabits } from '@/lib/journey'
 import { g } from '@/lib/gender'
@@ -16,12 +17,15 @@ import { cn } from '@/lib/utils'
 import { IosInstallSteps } from './install-steps'
 import { NOT_YET, ONBOARDING_QUESTIONS, QUESTIONS_INTRO } from './questions'
 
-type Step = 'profile' | `q${number}` | 'habits' | 'anchor' | 'reward' | 'letter' | 'install'
+type Step = 'profile' | 'note' | `q${number}` | 'habits' | 'anchor' | 'reward' | 'letter' | 'install'
 
 /** Resume point after habits are saved (the later steps are optional). Not personal data. */
 const RESUME_KEY = 'subul:onboarding-step'
 export const pendingOnboardingStep = () => localStorage.getItem(RESUME_KEY) as Step | null
 const setResume = (s: Step | null) => (s ? localStorage.setItem(RESUME_KEY, s) : localStorage.removeItem(RESUME_KEY))
+
+/** The letter from Subul shows once on this device, right after the profile. Not personal data. */
+const NOTE_SEEN_KEY = 'subul:subul-letter-seen'
 
 export const PRAYER_NAMES: Record<Prayer, string> = {
   fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
@@ -42,9 +46,12 @@ export function Onboarding({
   onProfile: (p: Profile) => void
   onDone: () => void
 }) {
+  const [noteSeen] = useState(() => localStorage.getItem(NOTE_SEEN_KEY) === '1')
   const [step, setStep] = useState<Step>(() =>
-    !profile ? 'profile' : hasHabits ? (pendingOnboardingStep() ?? 'anchor') : 'q0',
+    !profile ? 'profile' : hasHabits ? (pendingOnboardingStep() ?? 'anchor') : noteSeen ? 'q0' : 'note',
   )
+  // The letter from Subul: undefined while loading, null when not approved yet or unreachable (then skipped).
+  const [letter, setLetter] = useState<PublicText | null | undefined>(noteSeen || hasHabits ? null : undefined)
   const [catalog, setCatalog] = useState<CatalogHabit[] | null>(null)
   const [catalogError, setCatalogError] = useState(false)
   const [answers, setAnswers] = useState<Record<string, number>>({})
@@ -52,6 +59,10 @@ export function Onboarding({
   useEffect(() => {
     getCatalog().then(setCatalog, () => setCatalogError(true))
   }, [])
+  useEffect(() => {
+    if (letter !== undefined) return
+    getPublicText('subul_letter').then(setLetter, () => setLetter(null))
+  }, [letter])
 
   const questions = useMemo(
     () => ONBOARDING_QUESTIONS.flatMap((q) => {
@@ -64,7 +75,7 @@ export function Onboarding({
   const gender = profile?.gender ?? 'male' // every step that uses it comes after the profile is saved
   const today = localDay()
   const cap = ACTIVE_CAP[monthOf(today)]
-  const order: Step[] = ['profile', ...questions.map((_, i) => `q${i}` as Step), 'habits', 'anchor', 'reward', 'letter', 'install']
+  const order: Step[] = ['profile', ...(letter === null ? [] : (['note'] as Step[])), ...questions.map((_, i) => `q${i}` as Step), 'habits', 'anchor', 'reward', 'letter', 'install']
   const index = Math.max(0, order.indexOf(step))
   const advancing = useRef(false)
   const go = (s: Step) => {
@@ -113,6 +124,19 @@ export function Onboarding({
   )
 
   if (step === 'profile') return <ProfileStep top={top} userId={userId} onSaved={(p) => { onProfile(p); next() }} />
+  if (step === 'note') {
+    if (letter === null) return <SkipTo onSkip={() => go('q0')} />
+    return (
+      <NoteStep
+        top={top}
+        text={letter && (gender === 'female' && letter.f ? letter.f : letter.m)}
+        onNext={() => {
+          localStorage.setItem(NOTE_SEEN_KEY, '1')
+          go('q0')
+        }}
+      />
+    )
+  }
 
   if (!catalog) {
     return (
@@ -186,6 +210,25 @@ export function Onboarding({
 
 // ---------- Steps ----------
 
+/** A short letter from Subul before the questions (approved text only; gendered by the profile). */
+function NoteStep({ top, text, onNext }: { top: ReactNode; text: string | undefined; onNext: () => void }) {
+  return (
+    <Screen top={top} footer={<Button size="lg" onClick={onNext} disabled={!text}>يلا نبلّش</Button>}>
+      <div className="flex flex-1 flex-col justify-center gap-6 py-8">
+        <Title>رسالة من سُبُل</Title>
+        {text ? (
+          <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5">
+            <p className="text-title text-pretty text-text">{text}</p>
+            <p className="text-sm text-muted">فريق سُبُل</p>
+          </div>
+        ) : (
+          <div className="h-32 animate-pulse rounded-card bg-surface" aria-busy="true" aria-label="عم نحمّل" />
+        )}
+      </div>
+    </Screen>
+  )
+}
+
 /** Moves on after render (never update state while rendering). */
 function SkipTo({ onSkip }: { onSkip: () => void }) {
   const done = useRef(false)
@@ -206,7 +249,7 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
   const [name, setName] = useState('')
   const [gender, setGender] = useState<Gender | undefined>()
   const [whatsapp, setWhatsapp] = useState('')
-  const [share, setShare] = useState(false)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -223,12 +266,15 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
     setSaving(true)
     setSaveError('')
     try {
-      onSaved(await createProfile(userId, { displayName: name.trim(), gender, whatsapp: phone, shareWhatsapp: share }))
+      onSaved(await createProfile(userId, { displayName: name.trim(), gender, whatsapp: phone }))
     } catch {
       setSaveError(NETWORK_ERROR)
       setSaving(false)
     }
   }
+
+  // The privacy page opens in place, so nothing typed here is lost.
+  if (privacyOpen) return <Privacy onBack={() => setPrivacyOpen(false)} />
 
   return (
     <Screen
@@ -259,7 +305,7 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
         <div className="flex flex-col gap-2">
           <span className="text-sm text-text" id="gender-label">المجموعة</span>
           <div role="radiogroup" aria-labelledby="gender-label" className="grid grid-cols-2 gap-2">
-            {([['male', 'الإخوة'], ['female', 'الأخوات']] as const).map(([v, label]) => (
+            {([['male', 'شب'], ['female', 'بنت']] as const).map(([v, label]) => (
               <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => setGender(v)}
                 className={cn(
                   'flex h-12 items-center justify-center gap-2 rounded-card border bg-surface text-base outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
@@ -270,24 +316,21 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
               </button>
             ))}
           </div>
-          <p className="text-sm text-muted">مجموعات الإخوة والأخوات منفصلة، وهالاختيار ما بيتغيّر بعدين.</p>
+          <p className="text-sm text-muted">مجموعات الشباب والبنات منفصلة، وهالاختيار ما بيتغيّر بعدين.</p>
           {errors.gender && <p className="text-sm text-danger">{errors.gender}</p>}
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="whatsapp">رقم الواتساب</Label>
+          <Label htmlFor="whatsapp">رقم الهاتف (واتساب)</Label>
           <Input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="num text-start"
             placeholder="07XXXXXXXX" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)}
-            aria-invalid={Boolean(errors.whatsapp) || undefined} aria-describedby="whatsapp-why" />
-          <p id="whatsapp-why" className="text-sm text-muted">
-            عشان اللي بيتابعك من فريق سُبُل يطمّن عليك وقت الغياب. الرقم ما بيظهر إلا بموافقتك.
-          </p>
-          {errors.whatsapp && <p className="text-sm text-danger">{errors.whatsapp}</p>}
-          <label className="mt-1 flex min-h-12 cursor-pointer items-center gap-3 rounded-card border border-line bg-surface px-4">
-            <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)}
-              className="size-5 shrink-0 accent-[var(--ink)]" />
-            <span className="text-base text-text">بوافق إن رقمي يظهر للي بيتابعني من الفريق</span>
-          </label>
+            aria-invalid={Boolean(errors.whatsapp) || undefined} aria-describedby={errors.whatsapp ? 'whatsapp-error' : undefined} />
+          {errors.whatsapp && <p id="whatsapp-error" className="text-sm text-danger">{errors.whatsapp}</p>}
+          <button type="button" onClick={() => setPrivacyOpen(true)}
+            className="-ms-1 flex min-h-12 w-fit items-center gap-1 rounded-input px-1 text-sm text-sky-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+            ليش بنطلب رقمك؟
+            <ArrowLeft aria-hidden className="size-4" />
+          </button>
         </div>
       </form>
     </Screen>

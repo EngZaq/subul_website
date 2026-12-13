@@ -40,7 +40,6 @@ export interface NewProfile {
   displayName: string
   gender: Gender
   whatsapp: string
-  shareWhatsapp: boolean
 }
 
 export async function createProfile(userId: string, p: NewProfile): Promise<Profile> {
@@ -52,7 +51,8 @@ export async function createProfile(userId: string, p: NewProfile): Promise<Prof
         display_name: p.displayName,
         gender: p.gender,
         whatsapp: p.whatsapp,
-        whatsapp_visible_to_mentor: p.shareWhatsapp,
+        // The privacy page (linked under the phone field) says the team can see the number. No separate opt-in.
+        whatsapp_visible_to_mentor: true,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Amman',
       })
       .select('*')
@@ -114,4 +114,21 @@ export async function getDailyMessage(dayIndex: number): Promise<DailyMessage | 
     await supabase.from('daily_messages').select('body, source').eq('day_index', dayIndex).maybeSingle(),
   )
   return row ? { body: row.body, source: row.source } : null
+}
+
+export interface PublicText {
+  m: string
+  f: string | null
+  source: string | null
+}
+
+/**
+ * An approved public text by key (welcome page, letter from Subul). Visitors can read these too.
+ * Null when the reviewer has not approved it yet (RLS hides it): the screen then leaves that block out.
+ */
+export async function getPublicText(key: 'welcome_principle' | 'subul_letter'): Promise<PublicText | null> {
+  const row = check<{ body_m: string; body_f: string | null; source: string | null } | null>(
+    await supabase.from('public_texts').select('body_m, body_f, source').eq('key', key).maybeSingle(),
+  )
+  return row ? { m: row.body_m, f: row.body_f, source: row.source } : null
 }
