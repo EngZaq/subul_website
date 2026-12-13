@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Loader2, Lock } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ChoiceList } from '@/components/choice'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
@@ -217,12 +217,14 @@ function NoteStep({ top, text, onNext }: { top: ReactNode; text: string | undefi
       <div className="flex flex-1 flex-col justify-center gap-6 py-8">
         <Title>رسالة من سُبُل</Title>
         {text ? (
-          <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5">
-            <p className="text-title text-pretty text-text">{text}</p>
-            <p className="text-sm text-muted">فريق سُبُل</p>
+          <div className="flex flex-col gap-4 rounded-card bg-surface p-6">
+            <p className="text-title leading-[1.9] text-pretty text-text">{text}</p>
+            <p className="border-t border-line pt-3 text-sm text-muted">فريق سُبُل</p>
           </div>
         ) : (
-          <div className="h-32 animate-pulse rounded-card bg-surface" aria-busy="true" aria-label="عم نحمّل" />
+          <div role="status" className="h-32 animate-pulse rounded-card bg-surface">
+            <span className="sr-only">عم نحمّل</span>
+          </div>
         )}
       </div>
     </Screen>
@@ -245,14 +247,35 @@ function normaliseWhatsapp(raw: string): string {
   return s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
 }
 
+const GENDERS = [['male', 'شب'], ['female', 'بنت']] as const
+
 function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string; onSaved: (p: Profile) => void }) {
   const [name, setName] = useState('')
   const [gender, setGender] = useState<Gender | undefined>()
   const [whatsapp, setWhatsapp] = useState('')
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const whyButton = useRef<HTMLButtonElement>(null)
+  const returnedFromPrivacy = useRef(false)
+  useEffect(() => {
+    if (privacyOpen) returnedFromPrivacy.current = true
+    else if (returnedFromPrivacy.current) whyButton.current?.focus()
+  }, [privacyOpen])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  // ARIA radio pattern: one tab stop, arrows move and select (RTL: left is "next").
+  function onGenderKey(e: KeyboardEvent<HTMLDivElement>) {
+    const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const i = GENDERS.findIndex(([v]) => v === gender)
+    const nextIndex = (Math.max(i, 0) + (i < 0 ? 0 : step) + GENDERS.length) % GENDERS.length
+    const nextGender = GENDERS[nextIndex]
+    if (nextGender) setGender(nextGender[0])
+    const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    buttons[nextIndex]?.focus()
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -304,9 +327,11 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
 
         <div className="flex flex-col gap-2">
           <span className="text-sm text-text" id="gender-label">المجموعة</span>
-          <div role="radiogroup" aria-labelledby="gender-label" className="grid grid-cols-2 gap-2">
-            {([['male', 'شب'], ['female', 'بنت']] as const).map(([v, label]) => (
+          <div role="radiogroup" aria-labelledby="gender-label" aria-describedby={errors.gender ? 'gender-hint gender-error' : 'gender-hint'}
+            aria-invalid={Boolean(errors.gender) || undefined} className="grid grid-cols-2 gap-2" onKeyDown={onGenderKey}>
+            {GENDERS.map(([v, label], i) => (
               <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => setGender(v)}
+                tabIndex={gender === v || (!gender && i === 0) ? 0 : -1}
                 className={cn(
                   'flex h-12 items-center justify-center gap-2 rounded-card border bg-surface text-base outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
                   gender === v ? 'border-ink text-ink' : 'border-line text-text',
@@ -316,8 +341,8 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
               </button>
             ))}
           </div>
-          <p className="text-sm text-muted">مجموعات الشباب والبنات منفصلة، وهالاختيار ما بيتغيّر بعدين.</p>
-          {errors.gender && <p className="text-sm text-danger">{errors.gender}</p>}
+          <p id="gender-hint" className="text-sm text-muted">مجموعات الشباب والبنات منفصلة، وهالاختيار ما بيتغيّر بعدين.</p>
+          {errors.gender && <p id="gender-error" className="text-sm text-danger">{errors.gender}</p>}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -326,7 +351,7 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
             placeholder="07XXXXXXXX" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)}
             aria-invalid={Boolean(errors.whatsapp) || undefined} aria-describedby={errors.whatsapp ? 'whatsapp-error' : undefined} />
           {errors.whatsapp && <p id="whatsapp-error" className="text-sm text-danger">{errors.whatsapp}</p>}
-          <button type="button" onClick={() => setPrivacyOpen(true)}
+          <button ref={whyButton} type="button" onClick={() => setPrivacyOpen(true)}
             className="-ms-1 flex min-h-12 w-fit items-center gap-1 rounded-input px-1 text-sm text-sky-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
             ليش بنطلب رقمك؟
             <ArrowLeft aria-hidden className="size-4" />

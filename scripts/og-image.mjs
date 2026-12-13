@@ -26,8 +26,8 @@ const plant = `
 <svg viewBox="0 0 160 180" width="400" height="450" aria-hidden="true">
   <path d="M80 158 L80 58" stroke="${growth}" stroke-width="3.5" stroke-linecap="round" fill="none"/>
   <path d="M80 134 C62 132 52 118 55 104 C72 105 82 120 80 134Z" fill="${growth}"/>
-  <path d="M80 112 C98 110 108 96 105 82 C88 84 79 98 80 112Z" fill="${growth}" opacity="0.85"/>
-  <path d="M80 90 C66 88 59 77 61 66 C74 68 81 78 80 90Z" fill="${growth}" opacity="0.7"/>
+  <path d="M80 112 C98 110 108 96 105 82 C88 84 79 98 80 112Z" fill="${growth}"/>
+  <path d="M80 90 C66 88 59 77 61 66 C74 68 81 78 80 90Z" fill="${growth}"/>
   <circle cx="80" cy="52" r="9" fill="${gold}"/>
   <circle cx="103" cy="78" r="6" fill="${gold}"/>
   <circle cx="58" cy="100" r="6" fill="${gold}"/>

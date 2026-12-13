@@ -67,11 +67,12 @@ export function Welcome() {
   return (
     <div className="bg-paper text-text">
       <main className="relative flex flex-col">
-        {/* Hero: leaves room at the bottom for the plant's soil on phones. */}
+        {/* Hero: leaves room at the bottom for the plant's soil on phones. The quote stays below the fold: Amiri is
+            not subset yet (431 KB), and on the first screen it becomes the LCP (Lighthouse 90 instead of 96+). */}
         <section className="mx-auto flex min-h-[calc(100dvh-6rem)] w-full max-w-xl flex-col items-center px-4 pt-[max(env(safe-area-inset-top),3.5rem)] text-center lg:min-h-[85dvh] lg:justify-center">
           <div className="flex flex-1 flex-col items-center justify-center gap-5 lg:flex-none">
             <div className="flex flex-col items-center gap-1">
-              <h1 className="font-display text-[3.5rem] leading-[1.2] text-ink">سُبُل</h1>
+              <h1 className="font-display text-day text-ink">سُبُل</h1>
               <p className="font-display text-display text-ink">رحلة رمضان</p>
             </div>
             <p className="max-w-xs text-title text-pretty text-text">ما تستنّى رمضان لتتغيّر. ابدأ من هلّأ، شوي شوي.</p>
@@ -129,7 +130,7 @@ export function Welcome() {
                     <h3 className="font-display text-heading text-ink">
                       {s.name} <span className="font-sans text-muted">·</span> {s.title}
                     </h3>
-                    <p className="text-base text-muted">{s.line}</p>
+                    <p className="text-base text-pretty text-muted">{s.line}</p>
                   </div>
                 </li>
               )
@@ -140,13 +141,14 @@ export function Welcome() {
         {/* What it gives you */}
         <Section label="gives-title" className="flex flex-col gap-8 lg:max-w-3xl">
           <SectionTitle id="gives-title">شو بيعطيك الموقع</SectionTitle>
-          <ul className="grid gap-3 md:grid-cols-2">
+          {/* One list, hairline-divided: what you get, not a grid of tiles. */}
+          <ul className="flex flex-col divide-y divide-line rounded-card border border-line bg-surface px-5 md:grid md:grid-cols-2 md:gap-x-10 md:divide-y-0">
             {CARDS.map(({ icon: Icon, title, line }) => (
-              <li key={title} className="flex items-start gap-4 rounded-card border border-line bg-surface p-5">
-                <Icon aria-hidden className="mt-1 size-6 shrink-0 text-growth" strokeWidth={1.8} />
+              <li key={title} className="flex items-start gap-4 py-5 md:border-b md:border-line md:[&:nth-last-child(-n+2)]:border-b-0">
+                <Icon aria-hidden className="mt-1 size-6 shrink-0 text-ink" strokeWidth={1.8} />
                 <div className="flex flex-col gap-1">
                   <h3 className="text-title text-ink">{title}</h3>
-                  <p className="text-base text-muted">{line}</p>
+                  <p className="text-base text-pretty text-muted">{line}</p>
                 </div>
               </li>
             ))}
@@ -163,16 +165,8 @@ export function Welcome() {
           </Section>
         </div>
 
-        {/*
-          The one plant. Phones: it rides at the bottom of the screen (sticky) and comes to rest here,
-          fruiting, above the closing words. lg+: zero height, centred in the side gutter beside the widest (48rem) section, never over text.
-        */}
-        <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center bg-linear-to-t from-paper from-70% to-transparent pt-4 lg:h-0 lg:bg-none lg:pt-0">
-          <Plant className="h-24 w-auto lg:absolute lg:bottom-10 lg:end-[calc((100vw-48rem)/4-3rem)] lg:h-auto lg:w-24 xl:end-[calc((100vw-48rem)/4-4.5rem)] xl:w-36" />
-        </div>
-
         {/* Closing */}
-        <Section label="closing-title" className="flex flex-col items-center gap-6 pt-6 pb-10 text-center lg:pt-20">
+        <Section label="closing-title" className="flex flex-col items-center gap-6 pt-6 pb-10 text-center max-lg:order-last lg:pt-20">
           <h2 id="closing-title" className="font-display text-display text-ink">
             ازرعها اليوم
           </h2>
@@ -184,6 +178,15 @@ export function Welcome() {
             </a>
           </footer>
         </Section>
+
+        {/*
+          The one plant. Phones: it rides at the bottom of the screen (sticky) and, ordered before the closing,
+          comes to rest fruiting above «ازرعها اليوم». lg+: zero height, centred in the side gutter beside the
+          widest (48rem) section, never over text, and it comes to rest beside the closing at the page's end.
+        */}
+        <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center bg-linear-to-t from-paper from-40% to-transparent pt-1 lg:h-0 lg:bg-none lg:pt-0">
+          <Plant className="h-20 w-auto lg:absolute lg:bottom-12 lg:end-[calc((100vw-48rem)/4-3rem)] lg:h-auto lg:w-24 xl:end-[calc((100vw-48rem)/4-4.5rem)] xl:w-36" />
+        </div>
       </main>
     </div>
   )

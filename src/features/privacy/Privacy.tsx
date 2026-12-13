@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 function Item({ title, children }: { title: string; children: ReactNode }) {
   return (
     <li className="flex flex-col gap-1 border-b border-line py-4 last:border-b-0">
-      <h3 className="text-base text-ink">{title}</h3>
+      <h3 className="text-sm text-muted">{title}</h3>
       <p className="text-base text-pretty text-text">{children}</p>
     </li>
   )

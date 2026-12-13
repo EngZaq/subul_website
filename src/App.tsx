@@ -86,7 +86,7 @@ export function App() {
     else if (screen === 'today') navigate(PATHS.today, { replace: true })
   }, [screen, onPrivacy])
 
-  if (onPrivacy && session.status !== 'loading')
+  if (onPrivacy)
     return (
       <Privacy onBack={() => back(userId ? PATHS.today : PATHS.welcome)} />
     )
