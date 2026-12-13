@@ -9,7 +9,8 @@ The full concept lives in the team's planning docs; this file is the build-ready
 4. Compare with yourself only: no public ranking of people.
 5. One minute a day to log, offline.
 6. Privacy and sincerity: journals, secret deeds and the "habit I'm leaving" are visible to their owner only.
-7. A human behind the screen: every participant has a named mentor.
+7. A human behind the screen: every participant has a named mentor. Participant screens never mention mentors
+   or promise contact; the privacy page says plainly who on the team sees what.
 8. Brothers and sisters are fully separate.
 9. Fewer inputs: one reminder, then quiet.
 
@@ -21,7 +22,9 @@ Ramadan = month of harvest · two weeks of Shawwal to hold steady.
 Participant · Mentor (leads 12–15 of the same gender, ~10 min/day) · Admin (2 people) · Reviewer (approves all religious text, offline).
 
 ## Participant flow
-1. Sign in (Google or email link, Turnstile). On iPhone, guide Add to Home Screen before asking for notifications. Display name, gender, WhatsApp with its purpose stated.
+0. Welcome page at `/` for signed-out visitors (signed-in people and the installed app go straight on). Sign-in is at `/start`.
+1. Sign in (Google or email link, Turnstile). On iPhone, guide Add to Home Screen before asking for notifications. Display name, «شب» / «بنت», «رقم الهاتف (واتساب)» (required), with «ليش بنطلب رقمك؟» linking to the privacy page.
+1b. Letter from Subul (`public_texts.subul_letter`, approved only, m/f forms), shown once before the questions; skipped while unapproved.
 2. Six questions about where they are today → app suggests 3 habits and levels; they can change them.
 3. "After which prayer will you log your day?" → sets the reminder anchor.
 4. "When you hold steady for a week, how will you reward yourself?" → stored, shown at milestones.
@@ -78,7 +81,9 @@ Only `mentor_group_summary()`: name, days since last log, days logged in 14, act
 WhatsApp only if the member agreed. Sorted by days since last log. "راسله" opens WhatsApp with a template.
 
 ## Privacy
-Collect: display name, gender, WhatsApp (for the mentor, purpose stated), Google email (weekly email).
+Collect: display name, gender, WhatsApp (the team sees it and a short summary; the privacy page states this), Google email (weekly email).
+The number is visible to the person's mentor by default (no separate opt-in); the privacy page at `/privacy` is linked from sign-in,
+from under the phone field and from the welcome page.
 Delete-my-account removes everything (`delete_my_account`). Privacy page in plain Arabic.
 Journals are stored server-side, owner-only by RLS; the privacy page says that admins with database access
 could technically reach them.

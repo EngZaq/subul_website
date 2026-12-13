@@ -48,7 +48,7 @@ docs/                    PRODUCT.md (what), BUILD_PLAN.md (order), SETUP.md (acc
 9. Minimise data: display name, gender, WhatsApp (with stated purpose), Google email. Nothing else.
 10. Before each release: RLS tests green, Supabase Security Advisor clean, `npm audit` reviewed.
 11. **No personal data in URLs.** Names, emails, user or group IDs never go in paths, route params or query strings
-    (analytics records page paths). Routes are fixed (`/today`, `/mentor`); identifiers come from the session or app state.
+    (analytics records page paths). Routes are fixed (`/`, `/start`, `/privacy`, `/onboarding`, `/today`, `/mentor`); identifiers come from the session or app state.
     After sign-in, clear any token from the URL immediately.
 
 ## Settled technical decisions (researched 11 Dec 2026 — see the plan doc, "قرارات البحث")
