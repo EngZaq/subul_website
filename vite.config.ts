@@ -9,11 +9,21 @@ import { securityHeaders } from './build/security-headers.ts'
 
 const APP_NAME = 'سُبُل — رحلة رمضان'
 
+/**
+ * Share previews need an absolute og:image URL. SITE_ORIGIN (e.g. https://example.org, set by the deploy)
+ * fills %SITE_ORIGIN% in index.html; without it the URLs stay relative (fine locally, weaker in previews).
+ */
+function siteOrigin(origin = process.env.SITE_ORIGIN ?? '') {
+  if (origin && !/^https:\/\/[a-z0-9.-]+$/i.test(origin)) throw new Error('SITE_ORIGIN must look like https://host')
+  return { name: 'site-origin', transformIndexHtml: (html: string) => html.replaceAll('%SITE_ORIGIN%', origin) }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
     plugins: [
       fontsGuard(process.cwd()),
+      siteOrigin(),
       react(),
       tailwindcss(),
       VitePWA({
@@ -40,7 +50,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,png,svg,woff2,ttf}'],
           // Amiri is only for religious quotes: cache it the first time a quote needs it, never on install.
-          globIgnores: ['**/Amiri-*'],
+          globIgnores: ['**/Amiri-*', 'og.png'], // og.png is for link previews only
           runtimeCaching: [
             {
               urlPattern: ({ url }) => url.pathname.startsWith('/assets/Amiri-'),
