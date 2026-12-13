@@ -3,3 +3,6 @@
 -- and Today can be tried locally. In production only the sharia reviewer approves habits.
 -- Exception: qiyam stays unapproved so the RLS test "add a habit the reviewer has not approved" keeps its meaning.
 update public.habits set approved = true where id <> 'qiyam';
+
+-- The welcome page's principle and the letter from Subul show locally; in production only after review.
+update public.public_texts set approved = true where key in ('welcome_principle', 'subul_letter');

@@ -18,6 +18,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 800 } } },
     { name: 'webkit', use: { ...devices['iPhone 15'], viewport: { width: 360, height: 800 } } },
+    // Same specs on a laptop screen: one codebase, mobile first, centred column from 768px.
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {
     command: `npx wrangler dev --port ${PORT} --ip 127.0.0.1 --log-level warn`,

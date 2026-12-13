@@ -30,3 +30,13 @@ on conflict (habit_id, level) do nothing;
 insert into public.collective_goals (id, title_ar, unit_ar, target, daily_cap, active) values
   ('khatma', 'ختمة جماعية قبل رمضان', 'صفحة', 604000, 40, false)
 on conflict (id) do nothing;
+
+-- Public texts (welcome page, letter from Subul). Pending review: the reviewer approves these with
+--   update public.public_texts set approved = true where key = '...';
+insert into public.public_texts (key, body_m, body_f, source) values
+  ('welcome_principle', 'أحبُّ الأعمالِ إلى اللهِ أدومُها وإن قلّ', null, 'متفق عليه'),
+  ('subul_letter',
+   'أهلًا فيك. هالرحلة مش امتحان، ومش مطلوب منك تصير شخص ثاني بيوم. خطوة صغيرة كل يوم، وبنبلش من مكانك إنت.',
+   'أهلًا فيكِ. هالرحلة مش امتحان، ومش مطلوب منكِ تصيري شخص ثاني بيوم. خطوة صغيرة كل يوم، وبنبلش من مكانك إنتِ.',
+   null)
+on conflict (key) do nothing;

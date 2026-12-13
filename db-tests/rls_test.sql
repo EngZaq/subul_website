@@ -112,6 +112,23 @@ select pg_temp.expect_fail($$select * from public.daily_messages$$, 'anon reads 
 select pg_temp.expect_fail($$select public.goal_total('khatma')$$, 'anon calls a function');
 select pg_temp.expect_fail($$select * from public.mentor_group_summary()$$, 'anon calls the mentor summary');
 reset role;
+-- ...except approved public texts, which the welcome page shows to visitors.
+update public.public_texts set approved = (key = 'welcome_principle');
+set role anon;
+select pg_temp.expect_count($$select 1 from public.public_texts where key = 'welcome_principle'$$, 1, 'anon reads an approved public text');
+select pg_temp.expect_count($$select 1 from public.public_texts$$, 1, 'anon reads approved public texts only');
+select pg_temp.expect_fail($$insert into public.public_texts (key, body_m, approved) values ('spam', 'x', true)$$, 'anon writes a public text');
+reset role;
+select pg_temp.as_user(:B);
+select pg_temp.expect_count($$select 1 from public.public_texts$$, 1, 'participant reads approved public texts only');
+select pg_temp.expect_fail($$insert into public.public_texts (key, body_m, approved) values ('spam', 'x', true)$$, 'participant writes a public text');
+update public.public_texts set approved = true where key = 'subul_letter'; -- RLS: matches no row
+reset role;
+select pg_temp.expect_count($$select 1 from public.public_texts where key = 'subul_letter' and not approved$$, 1, 'participant approves a public text');
+select pg_temp.as_user(:AD);
+update public.public_texts set source = 'checked' where key = 'subul_letter';
+reset role;
+select pg_temp.expect_count($$select 1 from public.public_texts where key = 'subul_letter' and source = 'checked'$$, 1, 'admin edits a pending public text');
 
 -- 7) Small crowds stay anonymous: the Fajr share is hidden under 30 people.
 select pg_temp.as_user(:A);

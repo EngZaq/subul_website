@@ -1,13 +1,15 @@
--- pgTAP port of db-tests/rls_test.sql: the same users (A, B, M, F, AD) and the same 33 cases, in order.
+-- pgTAP port of db-tests/rls_test.sql: the same users (A, B, M, F, AD) and the same 39 cases, in order.
 -- Run with: npx supabase test db
 -- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(39);
 
 -- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
 -- whatever the local seed did.
 update public.habits set approved = false where id = 'qiyam';
+-- Likewise one public text approved and one pending, whatever the local seed did.
+update public.public_texts set approved = (key = 'welcome_principle');
 
 insert into auth.users (id) values
   ('aaaaaaaa-0000-0000-0000-000000000001'), ('bbbbbbbb-0000-0000-0000-000000000002'),
@@ -109,7 +111,20 @@ select throws_ok($$select * from public.profiles$$, null, null, 'anon reads prof
 select throws_ok($$select * from public.daily_messages$$, null, null, 'anon reads messages');
 select throws_ok($$select public.goal_total('khatma')$$, null, null, 'anon calls a function');
 select throws_ok($$select * from public.mentor_group_summary()$$, null, null, 'anon calls the mentor summary');
+-- ...except approved public texts, which the welcome page shows to visitors.
+select is((select array_agg(key) from public.public_texts), array['welcome_principle'], 'anon reads approved public texts only');
+select throws_ok($$insert into public.public_texts (key, body_m, approved) values ('spam', 'x', true)$$, null, null, 'anon writes a public text');
 reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select is((select count(*) from public.public_texts)::int, 1, 'participant reads approved public texts only');
+select throws_ok($$insert into public.public_texts (key, body_m, approved) values ('spam', 'x', true)$$, null, null, 'participant writes a public text');
+update public.public_texts set approved = true where key = 'subul_letter'; -- RLS: matches no row
+reset role;
+select is((select approved from public.public_texts where key = 'subul_letter'), false, 'participant approves a public text');
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+update public.public_texts set source = 'checked' where key = 'subul_letter';
+reset role;
+select is((select source from public.public_texts where key = 'subul_letter'), 'checked', 'admin edits a pending public text');
 
 -- 7) Small crowds stay anonymous: the Fajr share is hidden under 30 people.
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');

@@ -113,7 +113,7 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
-        run: npx playwright test --project=chromium
+        run: npx playwright test --project=chromium --project=desktop
 
       - name: Upload Playwright report
         if: failure()

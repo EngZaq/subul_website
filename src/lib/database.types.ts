@@ -219,6 +219,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"public_texts": {
+                  Row: {
+                    "approved": boolean,"body_f": string | null,"body_m": string,"key": string,"source": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved"?: boolean,"body_f"?: string | null,"body_m": string,"key": string,"source"?: string | null
+                  }
+                  Update: {
+                    "approved"?: boolean,"body_f"?: string | null,"body_m"?: string,"key"?: string,"source"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"push_subscriptions": {
                   Row: {
                     "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
