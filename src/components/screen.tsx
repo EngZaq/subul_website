@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * One phone screen: content from the top, the main action pinned to the bottom third (DESIGN.md),
- * with safe-area padding for notches and the home indicator.
+ * with safe-area padding for notches and the home indicator. On wider screens (tablet, desktop) the same
+ * screen sits in a centred 480px column on the paper background: one codebase, mobile first.
  */
 export function Screen({
   children,
@@ -19,7 +20,7 @@ export function Screen({
   return (
     <main
       className={cn(
-        'mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1rem)]',
+        'mx-auto flex min-h-dvh w-full max-w-[30rem] flex-col px-4 pt-[max(env(safe-area-inset-top),1rem)] md:pt-12 pb-[max(env(safe-area-inset-bottom),1rem)]',
         className,
       )}
     >
