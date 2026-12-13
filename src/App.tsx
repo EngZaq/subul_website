@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
-import { PATHS, navigate } from '@/app/router'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { PATHS, back, navigate, signedOutPath, usePath } from '@/app/router'
 import { ErrorNote, Screen } from '@/components/screen'
 import { Button } from '@/components/ui/button'
 import { SignIn } from '@/features/auth/SignIn'
 import { useSession } from '@/features/auth/use-session'
+import { Privacy } from '@/features/privacy/Privacy'
 import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Today } from '@/features/today/Today'
 import { get, set } from 'idb-keyval'
+import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
+
+// The welcome page loads as its own chunk, so the app's bundle doesn't carry it.
+const Welcome = lazy(() => import('@/features/welcome/Welcome').then((m) => ({ default: m.Welcome })))
 
 type Loaded = { userId: string; profile: Profile | null; habits: MyHabit[]; catalog: CatalogHabit[] }
 
@@ -35,6 +40,7 @@ function Splash({ stage }: { stage: 'session' | 'account' }) {
 
 export function App() {
   const session = useSession()
+  const path = usePath()
   const userId = session.status === 'signed-in' ? session.userId : null
   const [data, setData] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -68,16 +74,33 @@ export function App() {
   // Data from a previous account never shows for the next one.
   const current = data && data.userId === userId ? data : null
 
-  // The path mirrors the screen; it never carries identifiers.
-  const screen = !userId ? 'signin' : !current ? 'loading' : onboarding ? 'welcome' : 'today'
+  // The path mirrors the screen; it never carries identifiers. /privacy is readable in every state.
+  const onPrivacy = path === PATHS.privacy
+  const screen = session.status === 'loading' ? 'loading' : !userId ? 'signed-out' : !current ? 'loading' : onboarding ? 'onboarding' : 'today'
   useEffect(() => {
-    if (screen === 'signin') navigate(PATHS.signIn, { replace: true })
-    else if (screen === 'welcome') navigate(PATHS.welcome, { replace: true })
+    if (screen === 'signed-out') {
+      const to = signedOutPath(window.location.pathname, isStandalone())
+      if (to !== window.location.pathname) navigate(to, { replace: true })
+    } else if (onPrivacy) return
+    else if (screen === 'onboarding') navigate(PATHS.onboarding, { replace: true })
     else if (screen === 'today') navigate(PATHS.today, { replace: true })
-  }, [screen])
+  }, [screen, onPrivacy])
 
+  if (onPrivacy && session.status !== 'loading')
+    return (
+      <Privacy onBack={() => back(userId ? PATHS.today : PATHS.welcome)} />
+    )
   if (session.status === 'loading') return <Splash stage="session" />
-  if (session.status === 'signed-out') return <SignIn linkError={session.linkError} />
+  if (session.status === 'signed-out') {
+    if (path === PATHS.start) return <SignIn linkError={session.linkError} />
+    if (path === PATHS.welcome && !isStandalone())
+      return (
+        <Suspense fallback={<Splash stage="session" />}>
+          <Welcome />
+        </Suspense>
+      )
+    return <Splash stage="session" />
+  }
   if (loadError)
     return (
       <Screen footer={<Button size="lg" onClick={() => userId && load(userId)}>نجرّب كمان مرة</Button>}>

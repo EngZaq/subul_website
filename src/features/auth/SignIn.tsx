@@ -1,5 +1,6 @@
 import { ArrowRight, Loader2, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { PATHS, linkTo } from '@/app/router'
 import { PathMark } from '@/components/path-mark'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
@@ -52,7 +53,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
     setError('')
     const { error: e } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { captchaToken, shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/` },
+      options: { captchaToken, shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/start` },
     })
     turnstile.current?.reset()
     setPending(null)
@@ -99,7 +100,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
     setPending('google')
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/`, scopes: 'openid email profile' },
+      options: { redirectTo: `${window.location.origin}/start`, scopes: 'openid email profile' },
     })
     if (err) {
       setPending(null)
@@ -204,6 +205,9 @@ export function SignIn({ linkError }: { linkError?: string }) {
         {/* One check for both steps, so "send a new code" works without reloading. */}
         <Turnstile ref={turnstile} onToken={onToken} onError={() => setCaptchaFailed(true)} />
         {captchaFailed && <ErrorNote>ما قدرنا نحمّل خطوة التحقق. تحديث الصفحة غالبًا بيحلّها.</ErrorNote>}
+        <a {...linkTo(PATHS.privacy)} className="mx-auto flex min-h-12 items-center rounded-input px-3 text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+          الخصوصية: شو بنطلب وليش
+        </a>
         </>
       }
     >
@@ -212,7 +216,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
         {step === 'email' ? (
           <div className="flex flex-col gap-3">
             <Title>رحلة رمضان</Title>
-            <Lede>عادات صغيرة كل يوم، بتكبر معك من رجب لرمضان، ومعك حدا من فريق سُبُل بيتابعك.</Lede>
+            <Lede>عادات صغيرة كل يوم، بتكبر معك من رجب لرمضان.</Lede>
             {iosInSafari && (
               <details className="group rounded-card border border-line bg-surface">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-base text-sky-strong outline-none focus-visible:ring-2 focus-visible:ring-sky-strong rounded-card">
