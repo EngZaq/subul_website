@@ -5,12 +5,14 @@ export const PATHS = {
   privacy: '/privacy',
   onboarding: '/onboarding',
   today: '/today',
+  mentor: '/mentor',
 } as const
 export type AppPath = (typeof PATHS)[keyof typeof PATHS]
 
 /** Signed out: the welcome page at /, sign-in at /start (the installed app skips the welcome page). */
 export function signedOutPath(path: string, standalone: boolean): AppPath {
-  if (path === PATHS.privacy || path === PATHS.start) return path
+  if (path === PATHS.privacy) return path
+  if (path === PATHS.start || path === PATHS.mentor) return PATHS.start
   return standalone ? PATHS.start : PATHS.welcome
 }
 

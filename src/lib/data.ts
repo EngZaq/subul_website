@@ -25,6 +25,16 @@ export interface MyHabit {
   startedOn: string
 }
 
+export interface MentorMember {
+  userId: string
+  displayName: string
+  whatsapp: string | null
+  lastLogDay: string | null
+  daysSinceLog: number
+  daysLoggedLast14: number
+  activeHabits: { habit: string; level: number }[]
+}
+
 export const PRAYERS: Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
 
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
@@ -83,6 +93,25 @@ export async function getCatalog(): Promise<CatalogHabit[]> {
 export async function getMyHabits(): Promise<MyHabit[]> {
   const rows = check(await supabase.from('user_habits').select('habit_id, level, started_on').eq('active', true))
   return rows.map((r) => ({ habitId: r.habit_id, level: r.level, startedOn: r.started_on }))
+}
+
+export async function getMentorGroup(): Promise<MentorMember[]> {
+  const rows = check(await supabase.rpc('mentor_group_summary'))
+  return rows.map((r) => ({
+    userId: r.user_id,
+    displayName: r.display_name,
+    whatsapp: r.whatsapp,
+    lastLogDay: r.last_log_day,
+    daysSinceLog: r.days_since_log,
+    daysLoggedLast14: r.days_logged_last_14,
+    activeHabits: Array.isArray(r.active_habits)
+      ? r.active_habits.flatMap((item) =>
+          typeof item === 'object' && item !== null && 'habit' in item && 'level' in item
+            ? [{ habit: String(item.habit), level: Number(item.level) }]
+            : [],
+        )
+      : [],
+  }))
 }
 
 /** Replace the active set with this selection (deactivating anything left out). */

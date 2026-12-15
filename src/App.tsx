@@ -7,6 +7,7 @@ import { useSession } from '@/features/auth/use-session'
 import { Privacy } from '@/features/privacy/Privacy'
 import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Today } from '@/features/today/Today'
+import { Mentor } from '@/features/mentor/Mentor'
 import { get, set } from 'idb-keyval'
 import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
@@ -49,7 +50,7 @@ export function App() {
   const apply = useCallback((id: string, { profile, habits, catalog }: Omit<Loaded, 'userId'>) => {
     setLoadError(false)
     setData({ userId: id, profile, habits, catalog })
-    setOnboarding(!profile || habits.length === 0 || pendingOnboardingStep() !== null)
+    setOnboarding(profile?.role !== 'mentor' && (!profile || habits.length === 0 || pendingOnboardingStep() !== null))
   }, [])
   const load = useCallback(
     (id: string) =>
@@ -76,19 +77,33 @@ export function App() {
 
   // The path mirrors the screen; it never carries identifiers. /privacy is readable in every state.
   const onPrivacy = path === PATHS.privacy
-  const screen = session.status === 'loading' ? 'loading' : !userId ? 'signed-out' : !current ? 'loading' : onboarding ? 'onboarding' : 'today'
+  const mentor = Boolean(current?.profile?.role === 'mentor')
+  const screen = session.status === 'loading'
+    ? 'loading'
+    : !userId
+      ? 'signed-out'
+      : !current
+        ? 'loading'
+        : onboarding
+          ? 'onboarding'
+          : mentor
+            ? 'mentor'
+            : 'today'
   useEffect(() => {
     if (screen === 'signed-out') {
       const to = signedOutPath(window.location.pathname, isStandalone())
       if (to !== window.location.pathname) navigate(to, { replace: true })
     } else if (onPrivacy) return
     else if (screen === 'onboarding') navigate(PATHS.onboarding, { replace: true })
+    else if (screen === 'mentor') navigate(PATHS.mentor, { replace: true })
     else if (screen === 'today') navigate(PATHS.today, { replace: true })
   }, [screen, onPrivacy])
 
   if (onPrivacy)
     return (
-      <Privacy onBack={() => back(userId ? PATHS.today : PATHS.welcome)} />
+      <Privacy
+        onBack={() => back(current?.profile?.role === 'mentor' ? PATHS.mentor : userId ? PATHS.today : PATHS.welcome)}
+      />
     )
   if (session.status === 'loading') return <Splash stage="session" />
   if (session.status === 'signed-out') {
@@ -125,5 +140,9 @@ export function App() {
       />
     )
   if (!current.profile) return <Splash stage="account" />
+  if (current.profile.role === 'mentor') {
+    if (onPrivacy) return <Privacy onBack={() => back(PATHS.mentor)} />
+    return <Mentor />
+  }
   return <Today userId={userId} profile={current.profile} habits={current.habits} catalog={current.catalog} />
 }
