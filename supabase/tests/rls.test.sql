@@ -53,7 +53,6 @@ insert into public.habits (id, name_ar, approved) values ('quran', 'القرآن
 update public.habits set is_private = true where id = 'leave_habit';
 insert into public.groups (id, name, gender) values ('11111111-0000-0000-0000-000000000001', 'مجموعة الفجر', 'male');
 select public.admin_set_member('cccccccc-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000001', 'mentor');
-update public.groups set mentor_id = 'cccccccc-0000-0000-0000-000000000003' where id = '11111111-0000-0000-0000-000000000001';
 select public.admin_set_member('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'participant');
 select public.admin_set_member('bbbbbbbb-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'participant');
 select throws_ok($$select public.admin_set_member('dddddddd-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', 'participant')$$, null, null, 'put a sister in a brothers group');

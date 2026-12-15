@@ -7,6 +7,7 @@ describe('signedOutPath', () => {
     expect(signedOutPath('/start', false)).toBe('/start')
     expect(signedOutPath('/privacy', false)).toBe('/privacy')
     expect(signedOutPath('/mentor', false)).toBe('/start')
+    expect(signedOutPath('/admin', false)).toBe('/start')
   })
   it('sends old or unknown paths to the welcome page', () => {
     expect(signedOutPath('/today', false)).toBe('/')

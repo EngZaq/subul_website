@@ -8,6 +8,7 @@ import { Privacy } from '@/features/privacy/Privacy'
 import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Today } from '@/features/today/Today'
 import { Mentor } from '@/features/mentor/Mentor'
+import { Admin } from '@/features/admin/Admin'
 import { get, set } from 'idb-keyval'
 import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
@@ -77,6 +78,7 @@ export function App() {
 
   // The path mirrors the screen; it never carries identifiers. /privacy is readable in every state.
   const onPrivacy = path === PATHS.privacy
+  const admin = Boolean(current?.profile?.role === 'admin')
   const mentor = Boolean(current?.profile?.role === 'mentor')
   const screen = session.status === 'loading'
     ? 'loading'
@@ -86,15 +88,18 @@ export function App() {
         ? 'loading'
         : onboarding
           ? 'onboarding'
-          : mentor
-            ? 'mentor'
-            : 'today'
+          : admin
+            ? 'admin'
+            : mentor
+              ? 'mentor'
+              : 'today'
   useEffect(() => {
     if (screen === 'signed-out') {
       const to = signedOutPath(window.location.pathname, isStandalone())
       if (to !== window.location.pathname) navigate(to, { replace: true })
     } else if (onPrivacy) return
     else if (screen === 'onboarding') navigate(PATHS.onboarding, { replace: true })
+    else if (screen === 'admin') navigate(PATHS.admin, { replace: true })
     else if (screen === 'mentor') navigate(PATHS.mentor, { replace: true })
     else if (screen === 'today') navigate(PATHS.today, { replace: true })
   }, [screen, onPrivacy])
@@ -102,7 +107,17 @@ export function App() {
   if (onPrivacy)
     return (
       <Privacy
-        onBack={() => back(current?.profile?.role === 'mentor' ? PATHS.mentor : userId ? PATHS.today : PATHS.welcome)}
+        onBack={() =>
+          back(
+            current?.profile?.role === 'admin'
+              ? PATHS.admin
+              : current?.profile?.role === 'mentor'
+                ? PATHS.mentor
+                : userId
+                  ? PATHS.today
+                  : PATHS.welcome,
+          )
+        }
       />
     )
   if (session.status === 'loading') return <Splash stage="session" />
@@ -140,6 +155,7 @@ export function App() {
       />
     )
   if (!current.profile) return <Splash stage="account" />
+  if (current.profile.role === 'admin') return <Admin />
   if (current.profile.role === 'mentor') {
     if (onPrivacy) return <Privacy onBack={() => back(PATHS.mentor)} />
     return <Mentor />

@@ -54,7 +54,6 @@ insert into public.habits (id, name_ar, approved) values ('quran', 'القرآن
 update public.habits set is_private = true where id = 'leave_habit';
 insert into public.groups (id, name, gender) values ('11111111-0000-0000-0000-000000000001', 'مجموعة الفجر', 'male');
 select public.admin_set_member(:M, '11111111-0000-0000-0000-000000000001', 'mentor');
-update public.groups set mentor_id = :M where id = '11111111-0000-0000-0000-000000000001';
 select public.admin_set_member(:A, '11111111-0000-0000-0000-000000000001', 'participant');
 select public.admin_set_member(:B, '11111111-0000-0000-0000-000000000001', 'participant');
 select pg_temp.expect_fail($$select public.admin_set_member('dddddddd-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', 'participant')$$, 'put a sister in a brothers group');

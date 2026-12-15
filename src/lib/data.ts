@@ -35,6 +35,21 @@ export interface MentorMember {
   activeHabits: { habit: string; level: number }[]
 }
 
+export interface AdminMember {
+  id: string
+  displayName: string
+  gender: Gender
+  role: Database['public']['Enums']['app_role']
+  groupId: string | null
+}
+
+export interface AdminGroup {
+  id: string
+  name: string
+  gender: Gender
+  mentorId: string | null
+}
+
 export const PRAYERS: Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
 
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
@@ -112,6 +127,41 @@ export async function getMentorGroup(): Promise<MentorMember[]> {
         )
       : [],
   }))
+}
+
+export async function getAdminWorkspace(): Promise<{ members: AdminMember[]; groups: AdminGroup[] }> {
+  const [members, groups] = await Promise.all([
+    supabase.from('profiles').select('id, display_name, gender, role, group_id').order('display_name'),
+    supabase.from('groups').select('id, name, gender, mentor_id').order('name'),
+  ])
+  check(members)
+  check(groups)
+  return {
+    members: (members.data ?? []).map((p) => ({
+      id: p.id,
+      displayName: p.display_name,
+      gender: p.gender,
+      role: p.role,
+      groupId: p.group_id,
+    })),
+    groups: (groups.data ?? []).map((g) => ({
+      id: g.id,
+      name: g.name,
+      gender: g.gender,
+      mentorId: g.mentor_id,
+    })),
+  }
+}
+
+export async function createAdminGroup(name: string, gender: Gender): Promise<AdminGroup> {
+  const row = check<{ id: string; name: string; gender: Gender; mentor_id: string | null }>(
+    await supabase.from('groups').insert({ name, gender }).select('id, name, gender, mentor_id').single(),
+  )
+  return { id: row.id, name: row.name, gender: row.gender, mentorId: row.mentor_id }
+}
+
+export async function setAdminMember(userId: string, groupId: string, role: Database['public']['Enums']['app_role']): Promise<void> {
+  check(await supabase.rpc('admin_set_member', { p_user: userId, p_group: groupId, p_role: role }))
 }
 
 /** Replace the active set with this selection (deactivating anything left out). */
