@@ -68,10 +68,19 @@ test('logging works offline, survives a reload, and syncs on reconnect', async (
 test('the hard-day link keeps the day at the minimum', async ({ page }) => {
   await signIn(page)
   await finishOnboarding(page)
+  const hardDaySaved = page.waitForResponse((r) => r.url().includes('/day_logs') && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'اليوم صعب؟ خفّف للحد الأدنى' }).click()
-  // «إذا تعثّرت» opens first, with the fatigue message; back on Today the day is kept.
+  // «إذا تعثّرت» opens first, with the fatigue message, but only after the hard day is recorded.
   await expect(page).toHaveURL(/\/stumble$/)
+  expect((await hardDaySaved).ok()).toBe(true)
   await page.getByRole('button', { name: 'رجوع' }).click()
+  await expect(page.getByText('يومك محفوظ')).toBeVisible()
+  await expect(page.getByText('بالحد الأدنى، وهذا يكفي اليوم.')).toBeVisible()
+  for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeChecked()
+  // And it is on the server: the kept day (and so the run) survives forgetting the device copy.
+  await expect(status(page)).toHaveText('محفوظ', { timeout: 15_000 })
+  await clearDeviceStore(page)
+  await page.reload()
   await expect(page.getByText('يومك محفوظ')).toBeVisible()
   await expect(page.getByText('بالحد الأدنى، وهذا يكفي اليوم.')).toBeVisible()
   for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeChecked()
