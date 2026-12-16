@@ -1,3 +1,4 @@
+import { addDays } from '@/lib/time'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
 
@@ -520,4 +521,72 @@ export async function deleteMyAccount(): Promise<void> {
   check(await supabase.rpc('delete_my_account'))
   // The user no longer exists on the server, so only the local session is left to remove.
   await supabase.auth.signOut({ scope: 'local' })
+}
+
+export interface CurriculumWeek {
+  weekNo: number
+  ayahFrom: number
+  ayahTo: number
+  theme: string
+  hadithRef: string
+  hadithText: string
+  challengeRegular: string
+  challengeAdvanced: string
+  reviewQuestion: string
+}
+
+/** The approved week that contains `day`, or null (before the start, after the end, or pending review). */
+export async function getCurriculumWeek(day: string): Promise<CurriculumWeek | null> {
+  const row = check<Database['public']['Tables']['curriculum_weeks']['Row'] | null>(
+    await supabase
+      .from('curriculum_weeks')
+      .select('*')
+      .eq('approved', true)
+      .lte('starts_on', day)
+      .gt('starts_on', addDays(day, -7))
+      .maybeSingle(),
+  )
+  return row && {
+    weekNo: row.week_no,
+    ayahFrom: row.ayah_from,
+    ayahTo: row.ayah_to,
+    theme: row.theme,
+    hadithRef: row.hadith_ref,
+    hadithText: row.hadith_text,
+    challengeRegular: row.challenge_regular,
+    challengeAdvanced: row.challenge_advanced,
+    reviewQuestion: row.review_question,
+  }
+}
+
+export interface KahfVerse {
+  number: number
+  text: string
+}
+
+export async function getKahfVerses(from: number, to: number): Promise<KahfVerse[]> {
+  const rows = check<{ verse_number: number; text_uthmani: string }[]>(
+    await supabase
+      .from('kahf_verses')
+      .select('verse_number, text_uthmani')
+      .eq('approved', true)
+      .gte('verse_number', from)
+      .lte('verse_number', to)
+      .order('verse_number'),
+  )
+  return rows.map((row) => ({ number: row.verse_number, text: row.text_uthmani }))
+}
+
+export async function getWeekDone(weekNo: number): Promise<boolean> {
+  return check<{ week_no: number } | null>(
+    await supabase.from('curriculum_done').select('week_no').eq('week_no', weekNo).maybeSingle(),
+  ) !== null
+}
+
+export async function saveWeekDone(userId: string, weekNo: number, done: boolean): Promise<void> {
+  check(
+    done
+      ? await supabase.from('curriculum_done').upsert({ user_id: userId, week_no: weekNo })
+      : await supabase.from('curriculum_done').delete().match({ user_id: userId, week_no: weekNo }),
+  )
 }

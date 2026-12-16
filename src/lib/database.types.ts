@@ -33,6 +33,39 @@ export type Database = {
                   Relationships: [
 
                   ]
+                },"curriculum_done": {
+                  Row: {
+                    "done_at": string,"user_id": string,"week_no": number
+                  }
+                  Insert: {
+                    "done_at"?: string,"user_id": string,"week_no": number
+                  }
+                  Update: {
+                    "done_at"?: string,"user_id"?: string,"week_no"?: number
+                  }
+                  Relationships: []
+                },"curriculum_weeks": {
+                  Row: {
+                    "approved": boolean,"ayah_from": number,"ayah_to": number,"challenge_advanced": string,"challenge_regular": string,"hadith_ref": string,"hadith_text": string,"review_question": string,"starts_on": string,"theme": string,"week_no": number
+                  }
+                  Insert: {
+                    "approved"?: boolean,"ayah_from": number,"ayah_to": number,"challenge_advanced": string,"challenge_regular": string,"hadith_ref": string,"hadith_text": string,"review_question": string,"starts_on": string,"theme": string,"week_no": number
+                  }
+                  Update: {
+                    "approved"?: boolean,"ayah_from"?: number,"ayah_to"?: number,"challenge_advanced"?: string,"challenge_regular"?: string,"hadith_ref"?: string,"hadith_text"?: string,"review_question"?: string,"starts_on"?: string,"theme"?: string,"week_no"?: number
+                  }
+                  Relationships: []
+                },"kahf_verses": {
+                  Row: {
+                    "approved": boolean,"text_uthmani": string,"verse_number": number
+                  }
+                  Insert: {
+                    "approved"?: boolean,"text_uthmani": string,"verse_number": number
+                  }
+                  Update: {
+                    "approved"?: boolean,"text_uthmani"?: string,"verse_number"?: number
+                  }
+                  Relationships: []
                 },"day_logs": {
                   Row: {
                     "day": string,"hard_day": boolean,"updated_at": string,"user_id": string

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
 import {
+  getCurriculumWeek,
   getHabitWeek,
   getWeeklyReviews,
   saveHabits,
@@ -46,6 +47,7 @@ export function Review({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [question, setQuestion] = useState('')
   const [canAddHabit, setCanAddHabit] = useState(false)
 
   useEffect(() => {
@@ -86,6 +88,18 @@ export function Review({
       alive = false
     }
   }, [habits, start, today, gender])
+
+  // Extra to the review itself: if it cannot be fetched, the review still works.
+  useEffect(() => {
+    let alive = true
+    getCurriculumWeek(today).then(
+      (week) => alive && setQuestion(week?.reviewQuestion ?? ''),
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [today])
 
   async function save() {
     setSaving(true)
@@ -202,6 +216,13 @@ export function Review({
                 )
               })}
             </div>
+
+            {question && (
+              <section className="rounded-card bg-gold-soft p-4">
+                <h2 className="text-title text-ink">سؤال الأسبوع</h2>
+                <p className="text-base text-text">{question}</p>
+              </section>
+            )}
 
             {canAddHabit && (
               <section className="flex flex-col gap-3">

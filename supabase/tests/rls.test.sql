@@ -3,7 +3,7 @@
 -- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(49);
 
 -- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
 -- whatever the local seed did.
@@ -130,6 +130,35 @@ select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select is(public.fajr_ahead_share(public.local_today('aaaaaaaa-0000-0000-0000-000000000001')), null, 'fajr share hidden under 30 people');
 select is(public.goal_total('khatma'), 20::bigint, 'collective total sums contributions');
 
+reset role;
+-- The curriculum: only approved rows are readable, and the «عملته» mark is private.
+update public.curriculum_weeks set approved = (week_no = 1);
+update public.kahf_verses set approved = (verse_number <= 3);
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select is((select count(*)::integer from (select 1 from public.curriculum_weeks) s), 1, 'participant reads approved curriculum weeks only');
+select is((select count(*)::integer from (select 1 from public.kahf_verses) s), 3, 'participant reads approved verses only');
+update public.curriculum_weeks set approved = true where week_no = 1;
+select throws_ok($$insert into public.kahf_verses (verse_number, text_uthmani) values (1, 'x')$$, null, null, 'participant writes a verse');
+update public.curriculum_weeks set approved = true where week_no = 2;
+update public.kahf_verses set approved = true where verse_number = 4;
+reset role;
+select is((select count(*)::integer from (select 1 from public.curriculum_weeks where approved) s), 1, 'participant approves a curriculum week');
+select is((select count(*)::integer from (select 1 from public.kahf_verses where approved) s), 3, 'participant approves a verse');
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+update public.curriculum_weeks set approved = true where week_no = 2;
+select throws_ok($$update public.kahf_verses set text_uthmani = 'x' where verse_number = 1$$, null, null, 'admin edits verse text');
+reset role;
+select is((select count(*)::integer from (select 1 from public.curriculum_weeks where approved) s), 2, 'admin approves a curriculum week');
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.curriculum_done (user_id, week_no) values ('aaaaaaaa-0000-0000-0000-000000000001', 1);
+select is((select count(*)::integer from (select 1 from public.curriculum_done) s), 1, 'owner reads own week mark');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select is((select count(*)::integer from (select 1 from public.curriculum_done) s), 0, 'another person reads a week mark');
+select throws_ok($$insert into public.curriculum_done (user_id, week_no) values ('aaaaaaaa-0000-0000-0000-000000000001', 2)$$, null, null, 'mark a week for someone else');
+reset role;
+
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 -- 8) Deleting my account removes everything I own.
 select public.delete_my_account();
 reset role;
@@ -138,6 +167,7 @@ select is_empty($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0
   union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.curriculum_done where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.khatma_plans where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$,
   'account deletion removes all personal rows');

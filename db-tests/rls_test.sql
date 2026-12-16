@@ -139,6 +139,35 @@ do $$ begin
 end $$;
 select pg_temp.expect_count($$select public.goal_total('khatma') where public.goal_total('khatma') = 20$$, 1, 'collective total sums contributions');
 
+reset role;
+-- The curriculum: only approved rows are readable, and the «عملته» mark is private.
+update public.curriculum_weeks set approved = (week_no = 1);
+update public.kahf_verses set approved = (verse_number <= 3);
+select pg_temp.as_user(:B);
+select pg_temp.expect_count($$select 1 from public.curriculum_weeks$$, 1, 'participant reads approved curriculum weeks only');
+select pg_temp.expect_count($$select 1 from public.kahf_verses$$, 3, 'participant reads approved verses only');
+update public.curriculum_weeks set approved = true where week_no = 1;
+select pg_temp.expect_fail($$insert into public.kahf_verses (verse_number, text_uthmani) values (1, 'x')$$, 'participant writes a verse');
+update public.curriculum_weeks set approved = true where week_no = 2;
+update public.kahf_verses set approved = true where verse_number = 4;
+reset role;
+select pg_temp.expect_count($$select 1 from public.curriculum_weeks where approved$$, 1, 'participant approves a curriculum week');
+select pg_temp.expect_count($$select 1 from public.kahf_verses where approved$$, 3, 'participant approves a verse');
+select pg_temp.as_user(:AD);
+update public.curriculum_weeks set approved = true where week_no = 2;
+select pg_temp.expect_fail($$update public.kahf_verses set text_uthmani = 'x' where verse_number = 1$$, 'admin edits verse text');
+reset role;
+select pg_temp.expect_count($$select 1 from public.curriculum_weeks where approved$$, 2, 'admin approves a curriculum week');
+select pg_temp.as_user(:A);
+insert into public.curriculum_done (user_id, week_no) values ('aaaaaaaa-0000-0000-0000-000000000001', 1);
+select pg_temp.expect_count($$select 1 from public.curriculum_done$$, 1, 'owner reads own week mark');
+reset role;
+select pg_temp.as_user(:B);
+select pg_temp.expect_count($$select 1 from public.curriculum_done$$, 0, 'another person reads a week mark');
+select pg_temp.expect_fail($$insert into public.curriculum_done (user_id, week_no) values ('aaaaaaaa-0000-0000-0000-000000000001', 2)$$, 'mark a week for someone else');
+reset role;
+
+select pg_temp.as_user(:A);
 -- 8) Deleting my account removes everything I own.
 select public.delete_my_account();
 reset role;
@@ -147,6 +176,7 @@ select pg_temp.expect_count($$select 1 from public.profiles where id = 'aaaaaaaa
   union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.curriculum_done where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.khatma_plans where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
 

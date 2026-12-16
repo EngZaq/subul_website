@@ -6,3 +6,7 @@ update public.habits set approved = true where id <> 'qiyam';
 
 -- The welcome page's principle and the letter from Subul show locally; in production only after review.
 update public.public_texts set approved = true where key in ('welcome_principle', 'subul_letter');
+
+-- The curriculum and Al-Kahf show locally; in production only after review.
+update public.curriculum_weeks set approved = true;
+update public.kahf_verses set approved = true;

@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button'
 import {
   contributeToGoal,
   getCollectiveGoal,
+  getCurriculumWeek,
   getFajrAheadShare,
   getGroupRace,
   getPublicText,
   type CollectiveGoalView,
+  type CurriculumWeek,
   type GroupRaceRow,
 } from '@/lib/data'
 import { g } from '@/lib/gender'
@@ -34,7 +36,7 @@ export function Shaban({
   const [goal, setGoal] = useState<CollectiveGoalView | null>(null)
   const [fajrShare, setFajrShare] = useState<number | null>(null)
   const [race, setRace] = useState<GroupRaceRow[]>([])
-  const [challenge, setChallenge] = useState('')
+  const [week, setWeek] = useState<CurriculumWeek | null>(null)
   const [dua, setDua] = useState('')
   const [contribution, setContribution] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -47,18 +49,18 @@ export function Shaban({
       setLoading(true)
       setError('')
       try {
-        const [goalData, share, raceData, challengeText, duaText] = await Promise.all([
+        const [goalData, share, raceData, thisWeek, duaText] = await Promise.all([
           getCollectiveGoal('khatma', today),
           getFajrAheadShare(today),
           getGroupRace(mondayOf(today)),
-          getPublicText('shaban_challenge'),
+          getCurriculumWeek(today),
           getPublicText('dua_for_member'),
         ])
         if (!alive) return
         setGoal(goalData)
         setFajrShare(share)
         setRace(raceData)
-        setChallenge(challengeText?.[gender === 'male' ? 'm' : 'f'] ?? challengeText?.m ?? '')
+        setWeek(thisWeek)
         setDua(duaText?.[gender === 'male' ? 'm' : 'f'] ?? duaText?.m ?? '')
       } catch {
         if (alive) setError(`ما قدرنا نجيب ميزات الشهر. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
@@ -172,10 +174,11 @@ export function Shaban({
               </section>
             )}
 
-            {challenge && (
+            {week && (
               <section className="rounded-card bg-gold-soft p-4">
                 <h2 className="text-title text-ink">تحدّي الأسبوع</h2>
-                <p className="text-base text-text">{challenge}</p>
+                <p className="text-base text-text">{week.challengeRegular}</p>
+                <p className="text-sm text-muted">المتقدّم: {week.challengeAdvanced}</p>
               </section>
             )}
 

@@ -7,6 +7,7 @@ import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
 import {
   PRAYERS, getDailyMessage, type CatalogHabit, type DailyMessage, type MyHabit, type Prayer, type PrayerStatus, type Profile,
 } from '@/lib/data'
+import { WeekCard } from '@/features/curriculum/WeekCard'
 import { canStillLog, daysToRamadan, isDayKept, journeyDay, monthOf } from '@/lib/journey'
 import { formatTime, placeFor, prayerTimes, requestPlace, type Place } from '@/lib/prayer-times'
 import { addDays, localDay, localHour } from '@/lib/time'
@@ -185,6 +186,8 @@ export function Today({
               ))}
             </ul>
           </section>
+
+          {viewing === 'today' && <WeekCard userId={userId} today={today} />}
 
           <div className="flex flex-col items-start gap-1">
             {!kept && !entry.hardDay && (
