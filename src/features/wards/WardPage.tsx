@@ -10,11 +10,13 @@ import {
   getPublishedWard,
   getWardStats,
   type MyWardContext,
+  type Profile,
   type Ward,
   type WardStats,
 } from '@/lib/data'
 import { localDay } from '@/lib/time'
-import { drawStoryCard, type StoryCardData, type StoryGender } from '@/lib/storyCard'
+import { drawStoryCard, line1For, type StoryCardData, type StoryGender } from '@/lib/storyCard'
+import { QuickProfile } from '@/features/onboarding/Onboarding'
 import { clearPendingWard, pendingWardSlug, rememberPendingWard } from './pending-ward'
 import { JORDANIAN_UNIVERSITIES } from './universities'
 
@@ -60,12 +62,16 @@ export function WardPage({
   slug,
   userId,
   authLoading,
-  gender,
+  profile,
+  profileLoading,
+  onProfile,
 }: {
   slug: string
   userId: string | null
   authLoading: boolean
-  gender: StoryGender
+  profile: Profile | null
+  profileLoading: boolean
+  onProfile: (profile: Profile) => void
 }) {
   const [ward, setWard] = useState<Ward | null>(null)
   const [context, setContext] = useState<MyWardContext | null>(null)
@@ -81,8 +87,10 @@ export function WardPage({
   const [sharingStory, setSharingStory] = useState(false)
   const isToday = ward?.ward_date === localDay('Asia/Amman')
   const completionLock = useRef(false)
+  const gender: StoryGender = profile?.gender ?? null
 
   useEffect(() => {
+    if (authLoading || profileLoading) return
     let alive = true
     void (async () => {
       const currentWard = await getPublishedWard(slug)
@@ -145,7 +153,7 @@ export function WardPage({
     return () => {
       alive = false
     }
-  }, [slug, userId, loadAttempt])
+  }, [authLoading, loadAttempt, profile?.id, profileLoading, slug, userId])
 
   const storyCardData = useMemo<StoryCardData | null>(() => {
     if (!ward || !context?.completed || !stats) return null
@@ -292,7 +300,7 @@ export function WardPage({
     void saveCompletion(university)
   }
 
-  if (loading || authLoading) {
+  if (loading || authLoading || profileLoading) {
     return <Screen><SeedLoader label="عم نحمّل الورد" className="self-center py-8" /></Screen>
   }
 
@@ -320,6 +328,10 @@ export function WardPage({
         </div>
       </Screen>
     )
+  }
+
+  if (userId && !profile) {
+    return <QuickProfile userId={userId} onSaved={onProfile} />
   }
 
   const dayEnded = ward.ward_date < localDay('Asia/Amman')
@@ -406,7 +418,8 @@ export function WardPage({
 
         {context?.completed && stats && (
           <div className="flex flex-col gap-2">
-            <Button type="button" size="lg" onClick={() => void shareStoryCard()} disabled={!storyBlob || sharingStory}>
+            <Button type="button" size="lg" data-story-line={line1For(gender)}
+              onClick={() => void shareStoryCard()} disabled={!storyBlob || sharingStory}>
               شارك على الستوري
             </Button>
             {!storyBlob && !currentStoryError && (

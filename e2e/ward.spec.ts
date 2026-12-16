@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { codeFor, newEmail } from './support/auth'
 
-test('a visitor signs in from a shared ward and completes it without onboarding', async ({ page }, testInfo) => {
+test('a visitor signs in from a shared ward and completes it without onboarding questions', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'canShare', {
       configurable: true,
@@ -25,8 +25,17 @@ test('a visitor signs in from a shared ward and completes it without onboarding'
   await page.getByRole('button', { name: 'دخول' }).click()
 
   await expect(page).toHaveURL(/\/w\/ward-local-preview$/, { timeout: 20_000 })
+  await expect(page.getByLabel('اسمك')).toBeVisible()
+  await expect(page.getByText('بيشوفه فريق سُبُل بس')).toBeVisible()
+  await page.getByLabel('اسمك').fill('زيد اختبار')
+  await page.getByRole('radio', { name: 'شب' }).click()
+  await expect(page.getByRole('radio', { name: 'شب' })).toHaveAttribute('aria-checked', 'true')
+  await page.getByLabel('رقم الهاتف (واتساب)').fill('0791234567')
+  await expect(page.getByRole('link', { name: 'ليش بنطلب رقمك؟' })).toHaveAttribute('href', '/privacy')
+  await page.getByRole('button', { name: 'يلا نكمّل' }).click()
+
   await expect(page.getByLabel('من أي جامعة؟')).toBeVisible()
-  await expect(page.getByLabel('الاسم اللي نناديك فيه')).toHaveCount(0)
+  await expect(page.getByLabel('اسمك')).toHaveCount(0)
   await page.getByLabel('من أي جامعة؟').selectOption({ label: 'أخرى' })
   await expect(page.getByLabel('اسم الجامعة')).toHaveCount(0)
   const completionRequest = page.waitForRequest((request) => (
@@ -37,6 +46,7 @@ test('a visitor signs in from a shared ward and completes it without onboarding'
   await expect(page.getByText(/إنت واحد من \d+ أتمّوا هالورد/)).toBeVisible()
 
   const shareButton = page.getByRole('button', { name: 'شارك على الستوري' })
+  await expect(shareButton).toHaveAttribute('data-story-line', 'إنت واحد من')
   await expect(shareButton).toBeEnabled({ timeout: 20_000 })
   const [download] = await Promise.all([
     page.waitForEvent('download'),

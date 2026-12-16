@@ -148,7 +148,9 @@ export function App() {
           slug={wardSlug}
           userId={userId}
           authLoading={session.status === 'loading'}
-          gender={current?.profile?.gender ?? null}
+          profile={current?.profile ?? null}
+          profileLoading={session.status === 'loading' || Boolean(userId && !current)}
+          onProfile={(profile) => setData((d) => (d ? { ...d, profile } : d))}
         />
       </Suspense>
     )

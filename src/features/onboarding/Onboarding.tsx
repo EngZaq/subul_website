@@ -15,6 +15,7 @@ import { ACTIVE_CAP, monthOf, suggestHabits } from '@/lib/journey'
 import { g } from '@/lib/gender'
 import { localDay } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { PATHS } from '@/app/router'
 import { IosInstallSteps } from './install-steps'
 import { NOT_YET, ONBOARDING_QUESTIONS, QUESTIONS_INTRO } from './questions'
 
@@ -245,7 +246,14 @@ function normaliseWhatsapp(raw: string): string {
 
 const GENDERS = [['male', 'شب'], ['female', 'بنت']] as const
 
-function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string; onSaved: (p: Profile) => void }) {
+function ProfileStep({
+  top, userId, onSaved, quick = false,
+}: {
+  top: ReactNode
+  userId: string
+  onSaved: (p: Profile) => void
+  quick?: boolean
+}) {
   const [name, setName] = useState('')
   const [gender, setGender] = useState<Gender | undefined>()
   const [whatsapp, setWhatsapp] = useState('')
@@ -315,9 +323,10 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="name">الاسم اللي نناديك فيه</Label>
+          <Label htmlFor="name">{quick ? 'اسمك' : 'الاسم اللي نناديك فيه'}</Label>
           <Input id="name" autoComplete="given-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)}
             aria-invalid={Boolean(errors.name) || undefined} aria-describedby={errors.name ? 'name-error' : undefined} />
+          {quick && <p className="text-sm text-muted">بيشوفه فريق سُبُل بس</p>}
           {errors.name && <p id="name-error" className="text-sm text-danger">{errors.name}</p>}
         </div>
 
@@ -347,15 +356,27 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
             placeholder="07XXXXXXXX" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)}
             aria-invalid={Boolean(errors.whatsapp) || undefined} aria-describedby={errors.whatsapp ? 'whatsapp-error' : undefined} />
           {errors.whatsapp && <p id="whatsapp-error" className="text-sm text-danger">{errors.whatsapp}</p>}
-          <button ref={whyButton} type="button" onClick={() => setPrivacyOpen(true)}
-            className="-ms-1 flex min-h-12 w-fit items-center gap-1 rounded-input px-1 text-sm text-sky-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-            ليش بنطلب رقمك؟
-            <ArrowLeft aria-hidden className="size-4" />
-          </button>
+          {quick ? (
+            <a href={PATHS.privacy} target="_blank" rel="noopener noreferrer"
+              className="-ms-1 flex min-h-12 w-fit items-center gap-1 rounded-input px-1 text-sm text-sky-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+              ليش بنطلب رقمك؟
+              <ArrowLeft aria-hidden className="size-4" />
+            </a>
+          ) : (
+            <button ref={whyButton} type="button" onClick={() => setPrivacyOpen(true)}
+              className="-ms-1 flex min-h-12 w-fit items-center gap-1 rounded-input px-1 text-sm text-sky-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+              ليش بنطلب رقمك؟
+              <ArrowLeft aria-hidden className="size-4" />
+            </button>
+          )}
         </div>
       </form>
     </Screen>
   )
+}
+
+export function QuickProfile({ userId, onSaved }: { userId: string; onSaved: (p: Profile) => void }) {
+  return <ProfileStep top={null} userId={userId} onSaved={onSaved} quick />
 }
 
 function HabitsStep({

@@ -50,7 +50,7 @@ describe('story card helpers', () => {
       drawStoryCard(ctx, {
         title: 'ورد الصباح',
         count: 1240,
-        gender: null,
+        gender: 'male',
         date: '2026-12-20',
         university: { name: 'الجامعة الأردنية', count },
       })
@@ -59,5 +59,6 @@ describe('story card helpers', () => {
 
     expect(draw(9)).not.toContain('من الجامعة الأردنية: 9')
     expect(draw(10)).toContain('من الجامعة الأردنية: 10')
+    expect(draw(10)).toContain('إنت واحد من')
   })
 })
