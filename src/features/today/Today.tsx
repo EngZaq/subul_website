@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
 import { Review } from '@/features/review/Review'
+import { Garden } from '@/features/garden/Garden'
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
 const tap = () => navigator.vibrate?.(10)
@@ -36,6 +37,7 @@ export function Today({
   const [viewing, setViewing] = useState<'today' | 'yesterday'>('today')
   const [celebrate, setCelebrate] = useState(false)
   const [reviewing, setReviewing] = useState(false)
+  const [garden, setGarden] = useState(false)
 
   const day = viewing === 'today' ? today : yesterday
   const canLogYesterday = started <= yesterday && canStillLog(yesterday, today, localHour(tz))
@@ -76,6 +78,10 @@ export function Today({
         }}
       />
     )
+  }
+
+  if (garden) {
+    return <Garden userId={userId} profile={profile} habits={habits} catalog={catalog} onBack={() => setGarden(false)} />
   }
 
   return (
@@ -159,6 +165,12 @@ export function Today({
               <button type="button" onClick={() => setReviewing(true)}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
                 مراجعة الأسبوع
+              </button>
+            )}
+            {viewing === 'today' && (
+              <button type="button" onClick={() => setGarden(true)}
+                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                حديقتي وتقدّمي
               </button>
             )}
             {viewing === 'yesterday' && (

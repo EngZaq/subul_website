@@ -12,3 +12,18 @@ export function greeting(hour: number): string {
   if (hour < 12) return 'صباح الخير'
   return 'مساء الخير'
 }
+
+export function stageLabel(stage: 'seed' | 'sprout' | 'sapling' | 'tree' | 'fruiting'): string {
+  if (stage === 'seed') return 'بذرة'
+  if (stage === 'sprout') return 'برعم'
+  if (stage === 'sapling') return 'شتلة'
+  if (stage === 'fruiting') return 'نبتة مثمرة'
+  return 'شجرة'
+}
+
+export function milestoneCopy(run: number): string | null {
+  if (run === 7) return 'سبعة أيام استمرارية. تذكّر المكافأة اللي وعدت حالك فيها.'
+  if (run === 21) return 'واحد وعشرين يومًا من البناء. يومك بهالعادة هو أهم شيء.'
+  if (run === 40) return 'أربعون يومًا من الاستمرار. تسلّم على هالخطوة اللي بنيتها.'
+  return null
+}

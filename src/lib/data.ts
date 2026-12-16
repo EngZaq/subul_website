@@ -64,6 +64,11 @@ export interface HabitWeek {
   daysKept: number
 }
 
+export interface ProgressSnapshot {
+  keptDays: string[]
+  activeDays: number
+}
+
 export const PRAYERS: Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
 
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
@@ -246,6 +251,58 @@ export async function saveWeeklyReview(
     days_at_level: stats.daysAtLevel,
     days_kept: stats.daysKept,
     decision,
+  }))
+}
+
+export async function getProgressSnapshot(
+  habitIds: string[],
+  fromDay: string,
+  toDay: string,
+): Promise<ProgressSnapshot> {
+  if (habitIds.length === 0) return { keptDays: [], activeDays: 0 }
+  const rows = check<{ day: string; habit_id: string; level_done: number }[]>(
+    await supabase
+      .from('habit_logs')
+      .select('day, habit_id, level_done')
+      .in('habit_id', habitIds)
+      .gte('day', fromDay)
+      .lte('day', toDay),
+  )
+  const byDay = new Map<string, Record<string, number>>()
+  for (const row of rows) {
+    const day = byDay.get(row.day) ?? {}
+    day[row.habit_id] = row.level_done
+    byDay.set(row.day, day)
+  }
+  const keptDays = [...byDay.entries()]
+    .filter(([, levels]) => habitIds.every((habitId) => (levels[habitId] ?? -1) >= 0))
+    .map(([day]) => day)
+  return { keptDays, activeDays: byDay.size }
+}
+
+export async function getReflectionAnswers(prefix: 'before' | 'after'): Promise<string | null> {
+  const label = prefix === 'before' ? 'قبل الرحلة:' : 'بعد الرحلة:'
+  const rows = check<{ body: string }[]>(
+    await supabase
+      .from('journal_entries')
+      .select('body')
+      .eq('kind', 'reflection')
+      .order('created_at', { ascending: false })
+      .limit(20),
+  )
+  return rows.map((row) => row.body).find((body) => body.startsWith(label))?.slice(label.length).trim() ?? null
+}
+
+export async function saveReflectionAnswer(
+  userId: string,
+  prefix: 'before' | 'after',
+  body: string,
+): Promise<void> {
+  const label = prefix === 'before' ? 'قبل الرحلة:' : 'بعد الرحلة:'
+  check(await supabase.from('journal_entries').insert({
+    user_id: userId,
+    kind: 'reflection',
+    body: `${label}${body.trim()}`,
   }))
 }
 

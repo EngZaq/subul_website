@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { greeting, habitsLeft } from './copy'
+import { greeting, habitsLeft, milestoneCopy, stageLabel } from './copy'
 
 describe('Today copy', () => {
   it('agrees in number', () => {
@@ -13,5 +13,11 @@ describe('Today copy', () => {
     expect(greeting(2)).toBe('ليلة طيبة')
     expect(greeting(9)).toBe('صباح الخير')
     expect(greeting(18)).toBe('مساء الخير')
+  })
+  it('labels garden stages and milestones', () => {
+    expect(stageLabel('seed')).toBe('بذرة')
+    expect(stageLabel('fruiting')).toBe('نبتة مثمرة')
+    expect(milestoneCopy(7)).toContain('سبعة أيام')
+    expect(milestoneCopy(8)).toBeNull()
   })
 })
