@@ -50,6 +50,20 @@ export interface AdminGroup {
   mentorId: string | null
 }
 
+export interface WeeklyReviewRow {
+  habitId: string
+  weekStart: string
+  daysAtLevel: number
+  daysKept: number
+  decision: Database['public']['Enums']['review_decision']
+}
+
+export interface HabitWeek {
+  habitId: string
+  daysAtLevel: number
+  daysKept: number
+}
+
 export const PRAYERS: Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
 
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
@@ -175,6 +189,64 @@ export async function saveHabits(userId: string, selection: { habitId: string; l
       .from('user_habits')
       .upsert(selection.map((s) => ({ user_id: userId, habit_id: s.habitId, level: s.level, active: true }))),
   )
+}
+
+export async function getHabitWeek(
+  habitIds: string[],
+  weekStart: string,
+  today: string,
+  currentLevels: Record<string, number>,
+): Promise<HabitWeek[]> {
+  if (habitIds.length === 0) return []
+  const rows = check<{ habit_id: string; level_done: number }[]>(
+    await supabase
+      .from('habit_logs')
+      .select('habit_id, level_done')
+      .in('habit_id', habitIds)
+      .gte('day', weekStart)
+      .lte('day', today),
+  )
+  return habitIds.map((habitId) => {
+    const mine = rows.filter((row) => row.habit_id === habitId)
+    return {
+      habitId,
+      daysAtLevel: mine.filter((row) => row.level_done >= currentLevels[habitId]!).length,
+      daysKept: mine.filter((row) => row.level_done >= 0).length,
+    }
+  })
+}
+
+export async function getWeeklyReviews(weekStart: string): Promise<WeeklyReviewRow[]> {
+  const rows = check<{ habit_id: string; week_start: string; days_at_level: number; days_kept: number; decision: Database['public']['Enums']['review_decision'] }[]>(
+    await supabase
+      .from('weekly_reviews')
+      .select('habit_id, week_start, days_at_level, days_kept, decision')
+      .eq('week_start', weekStart),
+  )
+  return rows.map((row) => ({
+    habitId: row.habit_id,
+    weekStart: row.week_start,
+    daysAtLevel: row.days_at_level,
+    daysKept: row.days_kept,
+    decision: row.decision,
+  }))
+}
+
+export async function saveWeeklyReview(
+  userId: string,
+  habitId: string,
+  weekStart: string,
+  stats: { daysAtLevel: number; daysKept: number },
+  decision: Database['public']['Enums']['review_decision'],
+): Promise<void> {
+  check(await supabase.from('weekly_reviews').upsert({
+    user_id: userId,
+    habit_id: habitId,
+    week_start: weekStart,
+    days_at_level: stats.daysAtLevel,
+    days_kept: stats.daysKept,
+    decision,
+  }))
 }
 
 export async function saveLetterToSelf(userId: string, body: string): Promise<void> {

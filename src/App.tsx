@@ -160,5 +160,13 @@ export function App() {
     if (onPrivacy) return <Privacy onBack={() => back(PATHS.mentor)} />
     return <Mentor />
   }
-  return <Today userId={userId} profile={current.profile} habits={current.habits} catalog={current.catalog} />
+  return (
+    <Today
+      userId={userId}
+      profile={current.profile}
+      habits={current.habits}
+      catalog={current.catalog}
+      onChanged={() => void load(userId)}
+    />
+  )
 }

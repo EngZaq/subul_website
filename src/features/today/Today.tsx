@@ -14,17 +14,19 @@ import { g } from '@/lib/gender'
 import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
+import { Review } from '@/features/review/Review'
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
 const tap = () => navigator.vibrate?.(10)
 
 export function Today({
-  userId, profile, habits, catalog,
+  userId, profile, habits, catalog, onChanged,
 }: {
   userId: string
   profile: Profile
   habits: MyHabit[]
   catalog: CatalogHabit[]
+  onChanged: () => void
 }) {
   const tz = profile.timezone
   const today = localDay(tz)
@@ -33,6 +35,7 @@ export function Today({
   const { entries, sync, rejected, write } = useDayLog(userId, [yesterday, today])
   const [viewing, setViewing] = useState<'today' | 'yesterday'>('today')
   const [celebrate, setCelebrate] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
 
   const day = viewing === 'today' ? today : yesterday
   const canLogYesterday = started <= yesterday && canStillLog(yesterday, today, localHour(tz))
@@ -57,6 +60,22 @@ export function Today({
       const after = ops.reduce((e, op) => (op.kind === 'habit' && op.value !== null ? { ...e, habits: { ...e.habits, [op.key]: op.value } } : e), entry)
       if (isDayKept(activeIds, after.habits)) setCelebrate(true)
     }
+  }
+
+  if (reviewing) {
+    return (
+      <Review
+        userId={userId}
+        timezone={tz}
+        habits={habits}
+        catalog={catalog}
+        onBack={() => setReviewing(false)}
+        onChanged={() => {
+          setReviewing(false)
+          onChanged()
+        }}
+      />
+    )
   }
 
   return (
@@ -134,6 +153,12 @@ export function Today({
               <button type="button" onClick={() => { setViewing('yesterday'); setCelebrate(false) }}
                 className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
                 تسجيل أمس (لحد الظهر)
+              </button>
+            )}
+            {viewing === 'today' && (
+              <button type="button" onClick={() => setReviewing(true)}
+                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                مراجعة الأسبوع
               </button>
             )}
             {viewing === 'yesterday' && (
