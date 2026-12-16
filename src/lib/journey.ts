@@ -25,6 +25,7 @@ export const ACTIVE_CAP: Record<Month, number> = {
 export const UP_THRESHOLD = 5 // days at the current level, out of 7, to be offered the next level
 export const DOWN_THRESHOLD = 2 // days kept at the minimum or fewer, out of 7, to be offered an easier level
 export const MILESTONE_STREAKS = [7, 21, 40] as const
+export const KHATMA_PAGES = 604
 
 const DAY_MS = 86_400_000
 const toUtc = (d: string) => Date.parse(`${d}T00:00:00Z`)
@@ -112,6 +113,22 @@ export type Stage = 'seed' | 'sprout' | 'sapling' | 'tree' | 'fruiting'
 export function gardenStage(level: number, month: Month): Stage {
   if (month === 'ramadan' || month === 'shawwal') return level >= 1 ? 'fruiting' : 'tree'
   return (['seed', 'sprout', 'sapling', 'tree'] as const)[Math.min(Math.max(level, 0), 3)]! // index is clamped to 0..3
+}
+
+export function khatmaPagesPerDay(currentPage: number, remainingDays: number): number {
+  const remaining = Math.max(0, KHATMA_PAGES - Math.min(Math.max(currentPage, 0), KHATMA_PAGES))
+  if (remainingDays <= 0) return remaining
+  return Math.ceil(remaining / remainingDays)
+}
+
+export function khatmaTargetDays(currentPage: number, pagesPerDay: number): number {
+  const remaining = Math.max(0, KHATMA_PAGES - Math.min(Math.max(currentPage, 0), KHATMA_PAGES))
+  if (pagesPerDay <= 0) return remaining > 0 ? 604 : 0
+  return Math.ceil(remaining / pagesPerDay)
+}
+
+export function isFirstRamadanNight(today: string): boolean {
+  return today === SEASON.ramadan
 }
 
 /**

@@ -147,7 +147,9 @@ select pg_temp.expect_count($$select 1 from public.profiles where id = 'aaaaaaaa
   union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
-  union all select 1 from public.quran_read_positions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
+  union all select 1 from public.quran_read_positions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.khatma_plans where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
 
 -- 9) Every table in public has RLS on.
 do $$ declare t text; begin

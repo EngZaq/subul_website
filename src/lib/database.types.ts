@@ -179,6 +179,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"khatma_plans": {
+                  Row: {
+                    "current_page": number,"pages_per_day": number,"target_date": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "current_page"?: number,"pages_per_day": number,"target_date": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "current_page"?: number,"pages_per_day"?: number,"target_date"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "khatma_plans_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"last_ten_nights": {
+                  Row: {
+                    "checked": boolean,"night": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked"?: boolean,"night": number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "checked"?: boolean,"night"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "last_ten_nights_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"prayer_logs": {
                   Row: {
                     "day": string,"prayer": Database["public"]['Enums']["prayer"],"status": Database["public"]['Enums']["prayer_status"],"user_id": string

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canOpenNewHabit, canStillLog, daysToRamadan, gardenStage, isDayKept, isReturn, journeyDay,
-  keptStats, milestoneReached, monthOf, nudgeFor, suggestHabits, weeklySuggestion,
+  keptStats, khatmaPagesPerDay, khatmaTargetDays, isFirstRamadanNight, milestoneReached, monthOf, nudgeFor, suggestHabits, weeklySuggestion,
 } from './journey'
 
 describe('months', () => {
@@ -93,6 +93,21 @@ describe('garden', () => {
     expect(gardenStage(3, 'shaban')).toBe('tree')
     expect(gardenStage(1, 'ramadan')).toBe('fruiting')
     expect(gardenStage(0, 'ramadan')).toBe('tree')
+  })
+})
+
+describe('Ramadan khatma', () => {
+  it('divides 604 pages across the remaining days', () => {
+    expect(khatmaPagesPerDay(0, 30)).toBe(21)
+    expect(khatmaPagesPerDay(604, 30)).toBe(0)
+  })
+  it('calculates target days without dividing by zero', () => {
+    expect(khatmaTargetDays(604, 20)).toBe(0)
+    expect(khatmaTargetDays(0, 20)).toBe(31)
+  })
+  it('opens the letter only on the first Ramadan night', () => {
+    expect(isFirstRamadanNight('2027-02-08')).toBe(true)
+    expect(isFirstRamadanNight('2027-02-09')).toBe(false)
   })
 })
 

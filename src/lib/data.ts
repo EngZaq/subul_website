@@ -484,6 +484,68 @@ export async function saveQuranProgress(
   }
 }
 
+export interface KhatmaPlan {
+  currentPage: number
+  pagesPerDay: number
+  targetDate: string
+}
+
+export async function getKhatmaPlan(): Promise<KhatmaPlan | null> {
+  const row = check<{ current_page: number; pages_per_day: number; target_date: string } | null>(
+    await supabase
+      .from('khatma_plans')
+      .select('current_page, pages_per_day, target_date')
+      .maybeSingle(),
+  )
+  return row ? {
+    currentPage: row.current_page,
+    pagesPerDay: row.pages_per_day,
+    targetDate: row.target_date,
+  } : null
+}
+
+export async function saveKhatmaPlan(
+  userId: string,
+  currentPage: number,
+  pagesPerDay: number,
+  targetDate: string,
+): Promise<void> {
+  check(await supabase.from('khatma_plans').upsert({
+    user_id: userId,
+    current_page: currentPage,
+    pages_per_day: pagesPerDay,
+    target_date: targetDate,
+  }))
+}
+
+export async function getLastTenNights(): Promise<number[]> {
+  const rows = check<{ night: number }[]>(
+    await supabase.from('last_ten_nights').select('night').eq('checked', true),
+  )
+  return rows.map((row) => row.night)
+}
+
+export async function saveLastTenNight(userId: string, night: number, checked: boolean): Promise<void> {
+  check(await supabase.from('last_ten_nights').upsert({
+    user_id: userId,
+    night,
+    checked,
+  }))
+}
+
+export async function getLetterToSelf(): Promise<string | null> {
+  const row = check<{ body: string } | null>(
+    await supabase
+      .from('journal_entries')
+      .select('body')
+      .eq('kind', 'letter_to_self')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  )
+  return row?.body ?? null
+}
+
 export async function saveLetterToSelf(userId: string, body: string): Promise<void> {
   check(await supabase.from('journal_entries').insert({ user_id: userId, kind: 'letter_to_self', body }))
 }
