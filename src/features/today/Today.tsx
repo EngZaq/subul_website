@@ -14,6 +14,7 @@ import { g } from '@/lib/gender'
 import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
+import { disablePush, enablePush, pushOptInAvailable } from '@/lib/push'
 const Review = lazy(() => import('@/features/review/Review').then((module) => ({ default: module.Review })))
 const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({ default: module.Garden })))
 
@@ -38,6 +39,7 @@ export function Today({
   const [celebrate, setCelebrate] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [garden, setGarden] = useState(false)
+  const [pushState, setPushState] = useState<'idle' | 'enabled' | 'denied' | 'unsupported'>('idle')
 
   const day = viewing === 'today' ? today : yesterday
   const canLogYesterday = started <= yesterday && canStillLog(yesterday, today, localHour(tz))
@@ -177,6 +179,21 @@ export function Today({
               <button type="button" onClick={() => setGarden(true)}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
                 حديقتي وتقدّمي
+              </button>
+            )}
+            {viewing === 'today' && pushOptInAvailable() && pushState !== 'enabled' && (
+              <button type="button"
+                onClick={async () => setPushState(await enablePush(userId))}
+                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                فعّل التذكير اليومي
+              </button>
+            )}
+            {pushState === 'denied' && <p className="text-sm text-muted">التذكير مسكّر من إعدادات المتصفح، وما رح نطلبه مرة ثانية.</p>}
+            {pushState === 'enabled' && (
+              <button type="button"
+                onClick={async () => { await disablePush(); setPushState('idle') }}
+                className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                أوقف التذكير اليومي
               </button>
             )}
             {viewing === 'yesterday' && (

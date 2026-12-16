@@ -48,6 +48,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          importScripts: ['/push-worker.js'],
           globPatterns: ['**/*.{js,css,html,png,svg,woff2,ttf}'],
           // Amiri is only for religious quotes: cache it the first time a quote needs it, never on install.
           globIgnores: ['**/Amiri-*', 'og.png'], // og.png is for link previews only

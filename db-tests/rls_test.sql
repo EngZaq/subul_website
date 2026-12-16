@@ -74,7 +74,7 @@ insert into public.goal_contributions (user_id, goal_id, day, amount) values (:A
 select pg_temp.expect_count($$select 1 from public.day_logs where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 2, 'logs mark the day as active');
 select pg_temp.expect_fail($$insert into public.prayer_logs (user_id, day, prayer, status) values ('aaaaaaaa-0000-0000-0000-000000000001', public.local_today('aaaaaaaa-0000-0000-0000-000000000001'), 'asr', 'excused')$$, 'brother marks excused');
 select pg_temp.expect_fail($$insert into public.user_habits (user_id, habit_id) values ('aaaaaaaa-0000-0000-0000-000000000001', 'qiyam')$$, 'add a habit the reviewer has not approved');
-insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (:A, 'https://push.example/abc', 'k', 'a');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (:A, 'https://fcm.googleapis.com/fcm/send/abc', 'k', 'a');
 reset role;
 
 select pg_temp.as_user(:B);
@@ -145,7 +145,8 @@ reset role;
 select pg_temp.expect_count($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.prayer_logs where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
-  union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
+  union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
 
 -- 9) Every table in public has RLS on.
 do $$ declare t text; begin

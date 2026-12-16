@@ -306,6 +306,41 @@ export async function saveReflectionAnswer(
   }))
 }
 
+export interface PushSubscriptionPayload {
+  endpoint: string
+  p256dh: string
+  auth: string
+}
+
+export async function savePushSubscription(
+  userId: string,
+  subscription: PushSubscriptionPayload,
+): Promise<void> {
+  const host = new URL(subscription.endpoint).hostname.toLowerCase()
+  const allowed =
+    host === 'fcm.googleapis.com' ||
+    host.endsWith('.push.googleapis.com') ||
+    host === 'updates.push.services.mozilla.com' ||
+    host === 'web.push.apple.com' ||
+    host.endsWith('.notify.windows.com') ||
+    host.endsWith('.wns.windows.com')
+  if (!allowed) throw new Error('unsupported push endpoint')
+  check(await supabase.from('push_subscriptions').upsert(
+    {
+      user_id: userId,
+      endpoint: subscription.endpoint,
+      p256dh: subscription.p256dh,
+      auth: subscription.auth,
+      enabled: true,
+    },
+    { onConflict: 'endpoint' },
+  ))
+}
+
+export async function disablePushSubscription(endpoint: string): Promise<void> {
+  check(await supabase.from('push_subscriptions').update({ enabled: false }).eq('endpoint', endpoint))
+}
+
 export async function saveLetterToSelf(userId: string, body: string): Promise<void> {
   check(await supabase.from('journal_entries').insert({ user_id: userId, kind: 'letter_to_self', body }))
 }
