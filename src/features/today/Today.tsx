@@ -1,6 +1,6 @@
-import { ArrowRight, Check, Clock, CloudOff, Minus, Moon, Users } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/screen'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
@@ -197,6 +197,7 @@ export function Today({
             sync={sync}
             rejected={rejected}
             hardDay={entry.hardDay}
+            logged={Object.keys(entry.prayers).length + Object.keys(entry.habits).length > 0 || entry.hardDay}
             gender={profile.gender}
           />
           <PrayerChips
@@ -208,7 +209,7 @@ export function Today({
           />
           <section aria-labelledby="habits-title" className="flex flex-col gap-2">
             <h2 id="habits-title" className="text-sm text-muted">عاداتك</h2>
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y divide-line rounded-card border border-line bg-surface">
               {active.map((a) => (
                 <HabitRow
                   key={a.habitId}
@@ -224,65 +225,20 @@ export function Today({
 
           {viewing === 'today' && <WeekCard userId={userId} today={today} gender={profile.gender} />}
 
-          <div className="flex flex-col items-start gap-1">
+          <div className="flex flex-col items-start">
             {!kept && !entry.hardDay && (
               <button type="button" onClick={async () => {
                 await log(hardDayOps(day, activeIds, entry))
                 if (hasStumble('fatigue')) openStumble('fatigue')
               }}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                className="min-h-12 rounded-input text-sm text-sky-strong underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
                 {g(profile.gender, 'اليوم صعب؟ خفّف للحد الأدنى', 'اليوم صعب؟ خفّفي للحد الأدنى')}
               </button>
             )}
             {viewing === 'today' && canLogYesterday && (
               <button type="button" onClick={() => { setViewing('yesterday'); setCelebrate(false) }}
-                className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                className="min-h-12 rounded-input text-sm text-sky-strong underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
                 تسجيل أمس (لحد الظهر)
-              </button>
-            )}
-            {viewing === 'today' && (stumble.messages?.length ?? 0) > 0 && (
-              <button type="button" onClick={() => openStumble()}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                إذا تعثّرت
-              </button>
-            )}
-            {viewing === 'today' && (
-              <button type="button" onClick={() => setReviewing(true)}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                مراجعة الأسبوع
-              </button>
-            )}
-            {viewing === 'today' && (
-              <button type="button" onClick={() => setGarden(true)}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                حديقتي وتقدّمي
-              </button>
-            )}
-            {viewing === 'today' && monthOf(today) === 'shaban' && (
-              <button type="button" onClick={() => setShaban(true)}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                ميزات شعبان والقرآن
-              </button>
-            )}
-            {viewing === 'today' && (monthOf(today) === 'ramadan' || monthOf(today) === 'shawwal') && (
-              <button type="button" onClick={() => setRamadan(true)}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                وضع رمضان
-              </button>
-            )}
-            {viewing === 'today' && pushOptInAvailable() && pushState !== 'enabled' && (
-              <button type="button"
-                onClick={async () => setPushState(await enablePush(userId))}
-                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                فعّل التذكير اليومي
-              </button>
-            )}
-            {pushState === 'denied' && <p className="text-sm text-muted">التذكير مسكّر من إعدادات المتصفح، وما رح نطلبه مرة ثانية.</p>}
-            {pushState === 'enabled' && (
-              <button type="button"
-                onClick={async () => { await disablePush(); setPushState('idle') }}
-                className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
-                أوقف التذكير اليومي
               </button>
             )}
             {viewing === 'yesterday' && (
@@ -292,9 +248,48 @@ export function Today({
               </button>
             )}
           </div>
+
+          {viewing === 'today' && (
+            <nav aria-label="أكثر" className="flex flex-col">
+              <ul className="divide-y divide-line border-y border-line">
+                {(stumble.messages?.length ?? 0) > 0 && <MoreRow onClick={() => openStumble()}>إذا تعثّرت</MoreRow>}
+                <MoreRow onClick={() => setReviewing(true)}>مراجعة الأسبوع</MoreRow>
+                <MoreRow onClick={() => setGarden(true)}>حديقتي وتقدّمي</MoreRow>
+                {monthOf(today) === 'shaban' && <MoreRow onClick={() => setShaban(true)}>ميزات شعبان والقرآن</MoreRow>}
+                {(monthOf(today) === 'ramadan' || monthOf(today) === 'shawwal') && (
+                  <MoreRow onClick={() => setRamadan(true)}>وضع رمضان</MoreRow>
+                )}
+                {pushOptInAvailable() && pushState !== 'enabled' && pushState !== 'denied' && (
+                  <MoreRow onClick={async () => setPushState(await enablePush(userId))}>
+                    {g(profile.gender, 'فعّل التذكير اليومي', 'فعّلي التذكير اليومي')}
+                  </MoreRow>
+                )}
+                {pushState === 'enabled' && (
+                  <MoreRow quiet onClick={async () => { await disablePush(); setPushState('idle') }}>
+                    {g(profile.gender, 'أوقف التذكير اليومي', 'أوقفي التذكير اليومي')}
+                  </MoreRow>
+                )}
+              </ul>
+              {pushState === 'denied' && <p className="pt-2 text-sm text-muted">التذكير مسكّر من إعدادات المتصفح، وما رح نطلبه مرة ثانية.</p>}
+            </nav>
+          )}
         </div>
       )}
     </Screen>
+  )
+}
+
+/** One quiet row in the list of things one tap away (DESIGN.md: never more than the essentials on Today). */
+function MoreRow({ children, onClick, quiet = false }: { children: ReactNode; onClick: () => void; quiet?: boolean }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick}
+        className={cn('flex min-h-12 w-full items-center justify-between gap-3 rounded-input text-start text-base outline-none focus-visible:ring-2 focus-visible:ring-sky-strong',
+          quiet ? 'text-muted' : 'text-text')}>
+        {children}
+        <ChevronLeft aria-hidden className="size-4 shrink-0 text-muted" />
+      </button>
+    </li>
   )
 }
 
@@ -303,7 +298,7 @@ function TodaySkeleton() {
     <div className="flex flex-col gap-6 pt-6" aria-busy="true" aria-label="عم نحمّل يومك">
       <div className="h-24 animate-pulse rounded-card bg-growth-soft" />
       <div className="flex justify-between">{PRAYERS.map((p) => <div key={p} className="size-14 animate-pulse rounded-pill bg-surface" />)}</div>
-      {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-card bg-surface" />)}
+      <div className="h-48 animate-pulse rounded-card bg-surface" />
     </div>
   )
 }
@@ -311,9 +306,10 @@ function TodaySkeleton() {
 // ---------- Garden card ----------
 
 function GardenCard({
-  kept, left, total, celebrate, journeyDay, sync, rejected, hardDay, gender,
+  kept, left, total, celebrate, journeyDay, sync, rejected, hardDay, logged, gender,
 }: {
   gender: Profile['gender']
+  logged: boolean
   kept: boolean
   left: number
   total: number
@@ -338,25 +334,25 @@ function GardenCard({
 
   return (
     <section aria-live="polite" className="flex flex-col gap-3 rounded-card bg-growth-soft p-4">
-      {kept ? (
-        <div className="flex items-center gap-3">
-          <Leaf grow={celebrate && !reduce} />
-          <div className="flex flex-col">
+      <div className="flex items-center gap-4">
+        <DayPlant done={total - left} total={total} grow={celebrate && !reduce} />
+        {kept ? (
+          <div className="flex flex-1 flex-col">
             <p className="font-display text-heading text-ink">يومك محفوظ</p>
             {hardDay && <p className="text-sm text-muted">بالحد الأدنى، وهذا يكفي اليوم.</p>}
           </div>
-        </div>
-      ) : (
-        <>
-          <p className="text-base text-text">{habitsLeft(left)}</p>
-          <div className="h-2 overflow-hidden rounded-pill bg-surface" role="progressbar" aria-label="تقدّم اليوم"
-            aria-valuemin={0} aria-valuemax={total} aria-valuenow={total - left}>
-            <motion.div className="h-full rounded-pill bg-growth" initial={false}
-              animate={{ width: `${total ? ((total - left) / total) * 100 : 0}%` }}
-              transition={{ duration: 0.25, ease: EASE }} />
+        ) : (
+          <div className="flex flex-1 flex-col gap-3">
+            <p className="text-base text-text">{habitsLeft(left)}</p>
+            <div className="h-2 overflow-hidden rounded-pill bg-surface" role="progressbar" aria-label="تقدّم اليوم"
+              aria-valuemin={0} aria-valuemax={total} aria-valuenow={total - left}>
+              <motion.div className="h-full rounded-pill bg-growth" initial={false}
+                animate={{ width: `${total ? ((total - left) / total) * 100 : 0}%` }}
+                transition={{ duration: 0.25, ease: EASE }} />
+            </div>
           </div>
-        </>
-      )}
+        )}
+      </div>
 
       {kept && message && (
         <div className="flex flex-col gap-2">
@@ -375,30 +371,49 @@ function GardenCard({
         </div>
       )}
 
-      <SyncNote sync={sync} rejected={rejected} />
+      <SyncNote sync={sync} rejected={rejected} logged={logged} />
     </section>
   )
 }
 
-/** A new leaf on the day's stem: the day-complete moment (600ms). Reduced motion: it is simply there. */
-function Leaf({ grow }: { grow: boolean }) {
+// The welcome page's leaves (src/features/welcome/plant.tsx), so the day's plant and the welcome plant are one family.
+const DAY_LEAVES = [
+  { d: 'M80 134 C62 132 52 118 55 104 C72 105 82 120 80 134Z', origin: '80px 134px' },
+  { d: 'M80 112 C98 110 108 96 105 82 C88 84 79 98 80 112Z', origin: '80px 112px' },
+  { d: 'M80 90 C66 88 59 77 61 66 C74 68 81 78 80 90Z', origin: '80px 90px' },
+] as const
+
+/**
+ * Today's plant: a stem in soil that puts out a leaf for each part of the day logged, and its last leaf
+ * when the day is kept (600ms). Never wilts: nothing logged is simply a seedling stem. Reduced motion: still.
+ */
+function DayPlant({ done, total, grow }: { done: number; total: number; grow: boolean }) {
+  const reduce = useReducedMotion()
+  const leaves = total ? Math.round((Math.min(done, total) / total) * DAY_LEAVES.length) : 0
   return (
-    <svg viewBox="0 0 48 48" className="size-12 shrink-0" aria-hidden fill="none">
-      <path d="M24 44 V 20" stroke="var(--growth)" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M24 30 C 24 22, 16 19, 10 19 C 10 26, 16 30, 24 30 Z" fill="var(--growth)" opacity="0.6" />
-      <motion.path
-        d="M24 22 C 24 12, 33 7, 40 7 C 40 16, 33 22, 24 22 Z"
-        fill="var(--growth)"
-        initial={grow ? { scale: 0, opacity: 0 } : false}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.6, ease: EASE }}
-        style={{ transformOrigin: '24px 22px' }}
-      />
+    <svg viewBox="40 56 80 108" className="h-20 w-15 shrink-0" aria-hidden fill="none">
+      <path d="M50 158 H110" stroke="var(--muted)" strokeOpacity="0.4" strokeWidth="3" strokeLinecap="round" />
+      <path d={leaves ? 'M80 158 V 96' : 'M80 158 V 126'} stroke="var(--growth)" strokeWidth="3.5" strokeLinecap="round" />
+      {!leaves && (
+        <>
+          <path d="M80 134 C80 124 88 119 96 119 C96 128 89 134 80 134Z" fill="var(--growth)" opacity="0.8" />
+          <path d="M80 140 C80 131 73 127 66 127 C66 135 72 140 80 140Z" fill="var(--growth)" opacity="0.6" />
+        </>
+      )}
+      {DAY_LEAVES.slice(0, leaves).map((leaf, i) => (
+        <motion.path key={leaf.d} d={leaf.d} fill="var(--growth)" opacity={i === DAY_LEAVES.length - 1 ? 1 : 0.8}
+          initial={reduce ? false : { scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: i === DAY_LEAVES.length - 1 ? 1 : 0.8 }}
+          transition={{ duration: grow && i === leaves - 1 ? 0.6 : 0.25, ease: EASE }}
+          style={{ transformOrigin: leaf.origin, transformBox: 'view-box' }} />
+      ))}
     </svg>
   )
 }
 
-function SyncNote({ sync, rejected }: { sync: SyncState; rejected: number }) {
+function SyncNote({ sync, rejected, logged }: { sync: SyncState; rejected: number; logged: boolean }) {
+  // Nothing to report on an untouched day: «محفوظ» only means something after a write.
+  if (!logged && sync === 'saved' && rejected === 0) return null
   return (
     <div className="flex flex-col gap-1 text-xs text-muted" role="status">
       {sync === 'offline' ? (
@@ -435,6 +450,12 @@ function PrayerChips({
   const [open, setOpen] = useState<Prayer | null>(null)
   const [place, setPlace] = useState<Place | null>(() => placeFor(tz))
   const times = useMemo(() => (place ? prayerTimes(day, place) : null), [day, place])
+  // A prayer's outline turns dashed once its time comes; checked each minute.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
   const statuses: PrayerStatus[] = gender === 'male' ? ['jamaah', 'on_time', 'late', 'missed'] : ['on_time', 'late', 'missed', 'excused']
 
   return (
@@ -447,7 +468,7 @@ function PrayerChips({
             <button key={p} type="button" aria-expanded={open === p} onClick={() => setOpen(open === p ? null : p)}
               aria-label={`${PRAYER_NAMES[p]}${status ? `: ${STATUS_LABEL[status]}` : ''}`}
               className="group flex flex-col items-center gap-1 rounded-card py-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
-              <PrayerDot status={status} selected={open === p} />
+              <PrayerDot status={status} selected={open === p} due={!times || times[p].getTime() <= now} />
               <span className={cn('text-sm', status ? 'text-text' : 'text-muted')}>{PRAYER_NAMES[p]}</span>
               {times && <span className="num text-xs text-muted">{formatTime(times[p], tz)}</span>}
             </button>
@@ -489,10 +510,11 @@ function PrayerChips({
   )
 }
 
-function PrayerDot({ status, selected }: { status: PrayerStatus | undefined; selected: boolean }) {
+function PrayerDot({ status, selected, due }: { status: PrayerStatus | undefined; selected: boolean; due: boolean }) {
   const base = 'flex size-12 items-center justify-center rounded-pill border-2 transition-colors duration-250 ease-calm'
   const ring = selected ? 'ring-2 ring-sky-strong ring-offset-2 ring-offset-paper' : ''
-  if (!status) return <span className={cn(base, ring, 'border-dashed border-line bg-transparent')} />
+  // Not logged yet: a quiet solid ring until its time comes, then the dashed "still open" outline (never red).
+  if (!status) return <span className={cn(base, ring, 'bg-transparent border-muted/80', due && 'border-dashed')} />
   if (status === 'on_time' || status === 'jamaah')
     return (
       <span className={cn(base, ring, 'border-growth bg-growth text-paper')}>
@@ -522,7 +544,7 @@ function HabitRow({
   const note = !logged ? levels[level] : done >= level ? levels[level] : `الحد الأدنى: ${levels[0]}`
 
   return (
-    <li className={cn('rounded-card border bg-surface transition-colors duration-250', logged ? 'border-growth/40' : 'border-line')}>
+    <li>
       <div className="flex min-h-16 items-center gap-3 ps-4 pe-2">
         <button type="button" aria-expanded={level > 0 ? open : undefined} onClick={() => (level > 0 ? setOpen(!open) : onLog(logged ? null : 0))}
           className="flex flex-1 flex-col items-start rounded-input py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
@@ -533,7 +555,7 @@ function HabitRow({
           onClick={() => { setOpen(false); onLog(logged ? null : level) }}
           className="flex size-12 shrink-0 items-center justify-center rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
           <span className={cn('flex size-9 items-center justify-center rounded-pill border-2 transition-colors duration-150',
-            logged ? 'border-growth bg-growth text-paper' : 'border-line')}>
+            logged ? 'border-growth bg-growth text-paper' : 'border-muted/80')}>
             {logged && (
               <svg viewBox="0 0 24 24" className="size-5" aria-hidden fill="none">
                 <motion.path d="M5 12.5 L10 17 L19 7.5" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"

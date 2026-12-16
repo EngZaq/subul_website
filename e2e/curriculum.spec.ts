@@ -14,6 +14,8 @@ test('the week card shows the station, and «عملته» is saved for that week
   const card = page.getByRole('region', { name: 'محطة الأسبوع' })
   await expect(card).toContainText('سورة الكهف، الآيات 1–8')
   await expect(card).toContainText('الدنيا زينة واختبار')
+  // The verses and the hadith are one tap away.
+  await card.getByRole('button', { name: 'آيات الأسبوع والحديث' }).click()
   await expect(card).toContainText('إنما الأعمال بالنيات')
   await expect(card.locator('[data-verse]')).toHaveCount(8)
   await expect(card.getByRole('link', { name: 'النص من مشروع تنزيل' })).toHaveAttribute('href', 'https://tanzil.net/')
