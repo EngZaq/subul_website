@@ -1,7 +1,8 @@
-import { ArrowRight, Check, RefreshCw } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
+import { StagePlant } from '@/components/stage-plant'
 import {
   getCurriculumWeek,
   getHabitWeek,
@@ -14,7 +15,8 @@ import {
 } from '@/lib/data'
 import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
-import { ACTIVE_CAP, monthOf, weeklySuggestion, canOpenNewHabit, type Decision } from '@/lib/journey'
+import { ACTIVE_CAP, gardenStage, monthOf, weeklySuggestion, canOpenNewHabit, type Decision } from '@/lib/journey'
+import { cn } from '@/lib/utils'
 
 function weekStart(today: string): string {
   const date = new Date(`${today}T00:00:00Z`)
@@ -106,13 +108,10 @@ export function Review({
     setError('')
     setSaved(false)
     try {
-      const next = [...habits]
+      // A level changes only when the person chose it (PRODUCT.md: always their choice); untouched means stay.
+      const next = habits.map((habit) => ({ ...habit }))
       for (const habit of next) {
-        const decision = decisions[habit.habitId] ?? weeklySuggestion(
-          habit.level,
-          stats[habit.habitId]?.daysAtLevel ?? 0,
-          stats[habit.habitId]?.daysKept ?? 0,
-        )
+        const decision = decisions[habit.habitId] ?? 'stay'
         const habitStats = stats[habit.habitId] ?? { daysAtLevel: 0, daysKept: 0 }
         await saveWeeklyReview(userId, habit.habitId, start, habitStats, decision)
         if (decision === 'up') habit.level = Math.min(3, habit.level + 1)
@@ -145,8 +144,21 @@ export function Review({
     }
   }
 
+  const month = monthOf(today)
+  const label = (choice: Decision) =>
+    choice === 'up' ? g(gender, 'ارفع المستوى', 'ارفعي المستوى')
+      : choice === 'down' ? g(gender, 'خفّف للحد الأدنى', 'خفّفي للحد الأدنى')
+        : g(gender, 'ابقى هون', 'ابقي هون')
+
   return (
-    <Screen>
+    <Screen
+      footer={!loading && (
+        <Button type="button" size="lg" onClick={() => void save()} disabled={saving}>
+          <Check aria-hidden />
+          {saving ? 'عم نحفظ...' : error ? `${g(gender, 'جرّب', 'جرّبي')} كمان مرة` : g(gender, 'احفظ مراجعة الأسبوع', 'احفظي مراجعة الأسبوع')}
+        </Button>
+      )}
+    >
       <div className="flex flex-col gap-6 pt-4 pb-4">
         <button type="button" onClick={onBack} className="flex min-h-12 items-center gap-1.5 self-start rounded-input text-sm text-sky-strong outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
           <ArrowRight aria-hidden className="size-4" />
@@ -157,68 +169,69 @@ export function Review({
           <Lede>{g(gender, 'شوف رحلتك بهدوء، وخليك أنت اللي تختار الخطوة الجاية.', 'شوفي رحلتك بهدوء، وخليكِ إنتِ اللي تختاري الخطوة الجاية.')}</Lede>
         </header>
 
-        {error && (
-          <div className="flex flex-col gap-3">
-            <ErrorNote>{error}</ErrorNote>
-            <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
-              <RefreshCw aria-hidden />
-              {g(gender, 'جرّب', 'جرّبي')} كمان مرة
-            </Button>
-          </div>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
 
         {loading ? (
-          <div aria-busy="true" aria-label="عم نحمّل المراجعة" className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-card bg-surface" />)}
-          </div>
+          <div aria-busy="true" aria-label="عم نحمّل المراجعة" className="h-72 animate-pulse rounded-card bg-surface" />
         ) : (
           <>
-            <div className="flex flex-col gap-3">
+            <ul className="divide-y divide-line border-y border-line">
               {habits.map((habit) => {
                 const catalogHabit = catalog.find((item) => item.id === habit.habitId)
                 if (!catalogHabit) return null
                 const habitStats = stats[habit.habitId] ?? { daysAtLevel: 0, daysKept: 0 }
                 const suggestion = weeklySuggestion(habit.level, habitStats.daysAtLevel, habitStats.daysKept)
-                const chosen = decisions[habit.habitId] ?? suggestion
-                const choices: Decision[] = habit.level > 0
-                  ? ['down', 'stay', 'up']
-                  : ['stay', 'up']
+                const chosen = decisions[habit.habitId] ?? 'stay'
+                // "Up" only after a steady week (PRODUCT.md); "down" only above the minimum.
+                const choices: Decision[] = [
+                  'stay',
+                  ...(suggestion === 'up' && habit.level < 3 ? (['up'] as const) : []),
+                  ...(habit.level > 0 ? (['down'] as const) : []),
+                ]
                 return (
-                  <section key={habit.habitId} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
-                    <div className="flex items-start justify-between gap-3">
+                  <li key={habit.habitId} className="flex gap-3 py-4">
+                    <StagePlant stage={gardenStage(habit.level, month)} className="w-12 shrink-0 self-start" />
+                    <div className="flex flex-1 flex-col gap-3">
                       <div>
                         <h2 className="text-base text-text">{catalogHabit.name}</h2>
                         <p className="text-sm text-muted">
                           تمّ مستواك <span className="num">{habitStats.daysAtLevel}</span> من 7 أيام ·
-                          {' '}استمراريتّه <span className="num">{habitStats.daysKept}</span> من 7
+                          {' '}استمراريته <span className="num">{habitStats.daysKept}</span> من 7
                         </p>
                       </div>
-                      {chosen === 'stay' && <Check aria-label="اختيار البقاء" className="size-5 shrink-0 text-growth" />}
-                    </div>
-                    <fieldset className="grid grid-cols-1 gap-2">
-                      <legend className="sr-only">قرار عادة {catalogHabit.name}</legend>
-                      {choices
-                        .filter((choice) => choice !== 'up' || habit.level < 3)
-                        .map((choice) => (
-                          <Button
+                      {choices.length === 1 ? (
+                        <p className="text-sm text-muted">مكمّلين على نفس المستوى، وبنراجع الأسبوع الجاي.</p>
+                      ) : (
+                      <fieldset className="flex flex-col gap-2">
+                        <legend className="sr-only">قرار عادة {catalogHabit.name}</legend>
+                        {choices.map((choice) => (
+                          <button
                             key={choice}
                             type="button"
-                            variant={chosen === choice ? 'default' : 'outline'}
-                            size="lg"
                             aria-pressed={chosen === choice}
                             onClick={() => setDecisions((current) => ({ ...current, [habit.habitId]: choice }))}
+                            className={cn(
+                              'flex min-h-12 items-center justify-between gap-2 rounded-input border px-3 text-start text-base outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
+                              chosen === choice ? 'border-ink text-ink' : 'border-muted/70 text-text',
+                            )}
                           >
-                            {choice === 'up' ? g(gender, 'ارفع المستوى', 'ارفعي المستوى') : choice === 'down' ? g(gender, 'خفّف للحد الأدنى', 'خفّفي للحد الأدنى') : g(gender, 'ابقى هون', 'ابقي هون')}
-                          </Button>
+                            {label(choice)}
+                            <span className="flex items-center gap-2">
+                              {choice === suggestion && choice !== 'stay' && <span className="text-xs text-muted">مقترح</span>}
+                              {chosen === choice && <Check aria-hidden className="size-4" />}
+                            </span>
+                          </button>
                         ))}
-                    </fieldset>
-                  </section>
+                      </fieldset>
+                      )}
+                    </div>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
 
             {question && (
-              <section className="rounded-card bg-gold-soft p-4">
+              <section className="flex flex-col gap-1">
                 <h2 className="text-title text-ink">سؤال الأسبوع</h2>
                 <p className="text-base text-text">{question}</p>
               </section>
@@ -241,12 +254,7 @@ export function Review({
               </section>
             )}
 
-            {saved && <p role="status" className="rounded-input border border-growth/30 bg-growth-soft px-4 py-3 text-sm text-growth">راجعت أسبوعك وحفظنا قرارك.</p>}
-
-            <Button type="button" size="lg" onClick={() => void save()} disabled={saving}>
-              <Check aria-hidden />
-              {saving ? 'عم نحفظ...' : g(gender, 'احفظ مراجعة الأسبوع', 'احفظي مراجعة الأسبوع')}
-            </Button>
+            {saved && <p role="status" className="rounded-input bg-growth-soft px-4 py-3 text-sm text-growth">راجعت أسبوعك وحفظنا قرارك.</p>}
           </>
         )}
       </div>

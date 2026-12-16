@@ -116,10 +116,8 @@ export function Today({
           habits={habits}
           catalog={catalog}
           onBack={() => setReviewing(false)}
-          onChanged={() => {
-            setReviewing(false)
-            onChanged()
-          }}
+          // Stay on the review after saving, so its confirmation is seen; the account refreshes underneath.
+          onChanged={onChanged}
         />
       </Suspense>
     )
