@@ -1,4 +1,5 @@
-import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon, Users } from 'lucide-react'
+import { DayKept, PrayerCheck, SeedLoader, Watering, WeekPath } from '@/components/motion'
+import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/screen'
@@ -17,6 +18,7 @@ import { g } from '@/lib/gender'
 import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
+import { useWeek } from './use-week'
 import { disablePush, enablePush, pushOptInAvailable } from '@/lib/push'
 const Review = lazy(() => import('@/features/review/Review').then((module) => ({ default: module.Review })))
 const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({ default: module.Garden })))
@@ -66,6 +68,7 @@ export function Today({
   const kept = entry ? isDayKept(activeIds, entry.habits) : false
   const left = entry ? activeIds.filter((id) => entry.habits[id] === undefined).length : activeIds.length
   const journey = journeyDay(started, today)
+  const week = useWeek(userId, activeIds, today, entries)
 
   useEffect(() => {
     if (absenceChecked || !entries || !stumble.messages) return
@@ -96,6 +99,11 @@ export function Today({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once the day's entries and messages are in
   }, [entries, stumble.messages, absenceChecked])
 
+  function leaveFor(open: (value: true) => void) {
+    setCelebrate(false)
+    open(true)
+  }
+
   async function log(ops: Op[]) {
     tap()
     const wasKept = kept
@@ -108,7 +116,7 @@ export function Today({
 
   if (reviewing) {
     return (
-      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل المراجعة" className="flex-1" /></Screen>}>
+      <Suspense fallback={<Screen><SeedLoader label="عم نحمّل المراجعة" className="self-center py-8" /></Screen>}>
         <Review
           userId={userId}
           timezone={tz}
@@ -125,7 +133,7 @@ export function Today({
 
   if (garden) {
     return (
-      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل حديقتك" className="flex-1" /></Screen>}>
+      <Suspense fallback={<Screen><SeedLoader label="عم نحمّل حديقتك" className="self-center py-8" /></Screen>}>
         <Garden userId={userId} profile={profile} habits={habits} catalog={catalog} onBack={() => setGarden(false)} />
       </Suspense>
     )
@@ -133,7 +141,7 @@ export function Today({
 
   if (ramadan) {
     return (
-      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل وضع رمضان" className="flex-1" /></Screen>}>
+      <Suspense fallback={<Screen><SeedLoader label="عم نحمّل وضع رمضان" className="self-center py-8" /></Screen>}>
         <Ramadan
           userId={userId}
           timezone={tz}
@@ -150,7 +158,7 @@ export function Today({
 
   if (shaban) {
     return (
-      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل ميزات شعبان" className="flex-1" /></Screen>}>
+      <Suspense fallback={<Screen><SeedLoader label="عم نحمّل ميزات شعبان" className="self-center py-8" /></Screen>}>
         <Shaban userId={userId} timezone={tz} gender={profile.gender} onBack={() => setShaban(false)} />
       </Suspense>
     )
@@ -182,8 +190,10 @@ export function Today({
         {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
       </header>
 
+      {viewing === 'today' && week && <WeekPath {...week} play={false} className="mt-3" />}
+
       {!entry || (!absenceChecked && !stumble.failed) ? (
-        <TodaySkeleton />
+        <SeedLoader label="عم نحمّل يومك" className="self-center py-8" />
       ) : (
         <div className="flex flex-col gap-6 pt-6 pb-4">
           <GardenCard
@@ -210,7 +220,7 @@ export function Today({
             <ul className="divide-y divide-line rounded-card border border-line bg-surface">
               {active.map((a) => (
                 <HabitRow
-                  key={a.habitId}
+                  key={`${day}-${a.habitId}`}
                   name={a.habit.name}
                   level={a.level}
                   levels={a.habit.levels}
@@ -240,7 +250,7 @@ export function Today({
               </button>
             )}
             {viewing === 'yesterday' && (
-              <button type="button" onClick={() => setViewing('today')}
+              <button type="button" onClick={() => { setViewing('today'); setCelebrate(false) }}
                 className="flex min-h-12 items-center gap-1.5 rounded-input text-sm text-sky-strong outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
                 <ArrowRight aria-hidden className="size-4" /> رجوع لليوم
               </button>
@@ -251,11 +261,11 @@ export function Today({
             <nav aria-label="أكثر" className="flex flex-col">
               <ul className="divide-y divide-line border-y border-line">
                 {(stumble.messages?.length ?? 0) > 0 && <MoreRow onClick={() => openStumble()}>إذا تعثّرت</MoreRow>}
-                <MoreRow onClick={() => setReviewing(true)}>مراجعة الأسبوع</MoreRow>
-                <MoreRow onClick={() => setGarden(true)}>حديقتي وتقدّمي</MoreRow>
-                {monthOf(today) === 'shaban' && <MoreRow onClick={() => setShaban(true)}>ميزات شعبان والقرآن</MoreRow>}
+                <MoreRow onClick={() => leaveFor(setReviewing)}>مراجعة الأسبوع</MoreRow>
+                <MoreRow onClick={() => leaveFor(setGarden)}>حديقتي وتقدّمي</MoreRow>
+                {monthOf(today) === 'shaban' && <MoreRow onClick={() => leaveFor(setShaban)}>ميزات شعبان والقرآن</MoreRow>}
                 {(monthOf(today) === 'ramadan' || monthOf(today) === 'shawwal') && (
-                  <MoreRow onClick={() => setRamadan(true)}>وضع رمضان</MoreRow>
+                  <MoreRow onClick={() => leaveFor(setRamadan)}>وضع رمضان</MoreRow>
                 )}
                 {pushOptInAvailable() && pushState !== 'enabled' && pushState !== 'denied' && (
                   <MoreRow onClick={async () => setPushState(await enablePush(userId))}>
@@ -291,16 +301,6 @@ function MoreRow({ children, onClick, quiet = false }: { children: ReactNode; on
   )
 }
 
-function TodaySkeleton() {
-  return (
-    <div className="flex flex-col gap-6 pt-6" aria-busy="true" aria-label="عم نحمّل يومك">
-      <div className="h-24 animate-pulse rounded-card bg-growth-soft" />
-      <div className="flex justify-between">{PRAYERS.map((p) => <div key={p} className="size-14 animate-pulse rounded-pill bg-surface" />)}</div>
-      <div className="h-48 animate-pulse rounded-card bg-surface" />
-    </div>
-  )
-}
-
 // ---------- Garden card ----------
 
 function GardenCard({
@@ -333,7 +333,11 @@ function GardenCard({
   return (
     <section aria-live="polite" className="flex flex-col gap-3 rounded-card bg-growth-soft p-4">
       <div className="flex items-center gap-4">
-        <DayPlant done={total - left} total={total} grow={celebrate && !reduce} />
+        {kept ? (
+          <DayKept trigger={celebrate ? 1 : 0} size={80} className="shrink-0" />
+        ) : (
+          <DayPlant done={total - left} total={total} />
+        )}
         {kept ? (
           <div className="flex flex-1 flex-col">
             <p className="font-display text-heading text-ink">يومك محفوظ</p>
@@ -382,10 +386,10 @@ const DAY_LEAVES = [
 ] as const
 
 /**
- * Today's plant: a stem in soil that puts out a leaf for each part of the day logged, and its last leaf
- * when the day is kept (600ms). Never wilts: nothing logged is simply a seedling stem. Reduced motion: still.
+ * Today's plant: a stem in soil that puts out a leaf for each part of the day logged, until the day
+ * is kept (then DayKept takes its place). Never wilts: nothing logged is simply a seedling stem. Reduced motion: still.
  */
-function DayPlant({ done, total, grow }: { done: number; total: number; grow: boolean }) {
+function DayPlant({ done, total }: { done: number; total: number }) {
   const reduce = useReducedMotion()
   const leaves = total ? Math.round((Math.min(done, total) / total) * DAY_LEAVES.length) : 0
   return (
@@ -402,7 +406,7 @@ function DayPlant({ done, total, grow }: { done: number; total: number; grow: bo
         <motion.path key={leaf.d} d={leaf.d} fill="var(--growth)" opacity={i === DAY_LEAVES.length - 1 ? 1 : 0.8}
           initial={reduce ? false : { scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: i === DAY_LEAVES.length - 1 ? 1 : 0.8 }}
-          transition={{ duration: grow && i === leaves - 1 ? 0.6 : 0.25, ease: EASE }}
+          transition={{ duration: 0.25, ease: EASE }}
           style={{ transformOrigin: leaf.origin, transformBox: 'view-box' }} />
       ))}
     </svg>
@@ -446,6 +450,8 @@ function PrayerChips({
   onLog: (p: Prayer, s: PrayerStatus | null) => void
 }) {
   const [open, setOpen] = useState<Prayer | null>(null)
+  // Only a chip the person opened may animate; values arriving from the device or server never do.
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
   const [place, setPlace] = useState<Place | null>(() => placeFor(tz))
   const times = useMemo(() => (place ? prayerTimes(day, place) : null), [day, place])
   // A prayer's outline turns dashed once its time comes; checked each minute.
@@ -463,10 +469,10 @@ function PrayerChips({
         {PRAYERS.map((p) => {
           const status = entry.prayers[p]
           return (
-            <button key={p} type="button" aria-expanded={open === p} onClick={() => setOpen(open === p ? null : p)}
+            <button key={`${day}-${p}`} type="button" aria-expanded={open === p} onClick={() => { setTouched((t) => new Set(t).add(`${day}-${p}`)); setOpen(open === p ? null : p) }}
               aria-label={`${PRAYER_NAMES[p]}${status ? `: ${STATUS_LABEL[status]}` : ''}`}
               className="group flex flex-col items-center gap-1 rounded-card py-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
-              <PrayerDot status={status} selected={open === p} due={!times || times[p].getTime() <= now} />
+              <PrayerDot status={status} live={touched.has(`${day}-${p}`)} selected={open === p} due={!times || times[p].getTime() <= now} />
               <span className={cn('text-sm', status ? 'text-text' : 'text-muted')}>{PRAYER_NAMES[p]}</span>
               {times && <span className="num text-xs text-muted">{formatTime(times[p], tz)}</span>}
             </button>
@@ -508,21 +514,26 @@ function PrayerChips({
   )
 }
 
-function PrayerDot({ status, selected, due }: { status: PrayerStatus | undefined; selected: boolean; due: boolean }) {
-  const base = 'flex size-12 items-center justify-center rounded-pill border-2 transition-colors duration-250 ease-calm'
+function PrayerDot({ status, live, selected, due }: { status: PrayerStatus | undefined; live: boolean; selected: boolean; due: boolean }) {
   const ring = selected ? 'ring-2 ring-sky-strong ring-offset-2 ring-offset-paper' : ''
+  const on = status === 'on_time' || status === 'jamaah'
+  // PrayerCheck stays mounted (hidden when off) so it can see the change from off to on.
+  return (
+    <span className={cn('relative flex size-12 items-center justify-center rounded-pill', ring)}>
+      <PrayerCheck key={live ? 'live' : String(on)} checked={on} size={56} className={cn('shrink-0', !on && 'invisible')} />
+      {!on && <span className="absolute inset-0"><OtherDot status={status} due={due} /></span>}
+    </span>
+  )
+}
+
+function OtherDot({ status, due }: { status: PrayerStatus | undefined; due: boolean }) {
+  const base = 'flex size-12 items-center justify-center rounded-pill border-2 transition-colors duration-250 ease-calm'
   // Not logged yet: a quiet solid ring until its time comes, then the dashed "still open" outline (never red).
-  if (!status) return <span className={cn(base, ring, 'bg-transparent border-muted/80', due && 'border-dashed')} />
-  if (status === 'on_time' || status === 'jamaah')
-    return (
-      <span className={cn(base, ring, 'border-growth bg-growth text-paper')}>
-        {status === 'jamaah' ? <Users className="size-5" aria-hidden /> : <Check className="size-5" strokeWidth={2.5} aria-hidden />}
-      </span>
-    )
-  if (status === 'late') return <span className={cn(base, ring, 'border-growth bg-growth-soft text-growth')}><Clock className="size-5" aria-hidden /></span>
-  if (status === 'excused') return <span className={cn(base, ring, 'border-line bg-surface text-muted')}><Moon className="size-5" aria-hidden /></span>
+  if (!status) return <span className={cn(base, 'bg-transparent border-muted/80', due && 'border-dashed')} />
+  if (status === 'late') return <span className={cn(base, 'border-growth bg-growth-soft text-growth')}><Clock className="size-5" aria-hidden /></span>
+  if (status === 'excused') return <span className={cn(base, 'border-line bg-surface text-muted')}><Moon className="size-5" aria-hidden /></span>
   // Missed is never red (DESIGN.md): a quiet dashed outline.
-  return <span className={cn(base, ring, 'border-dashed border-muted/60 bg-surface text-muted')}><Minus className="size-5" aria-hidden /></span>
+  return <span className={cn(base, 'border-dashed border-muted/60 bg-surface text-muted')}><Minus className="size-5" aria-hidden /></span>
 }
 
 // ---------- Habits ----------
@@ -537,20 +548,27 @@ function HabitRow({
   onLog: (value: number | null) => void
 }) {
   const [open, setOpen] = useState(false)
+  const [drops, setDrops] = useState(0)
   const reduce = useReducedMotion()
   const logged = done !== undefined
+  /** A tap that logs the habit waters it. */
+  const tapLog = (value: number | null) => {
+    if (!logged && value !== null) setDrops((n) => n + 1)
+    onLog(value)
+  }
   const note = !logged ? levels[level] : done >= level ? levels[level] : `الحد الأدنى: ${levels[0]}`
 
   return (
     <li>
-      <div className="flex min-h-16 items-center gap-3 ps-4 pe-2">
-        <button type="button" aria-expanded={level > 0 ? open : undefined} onClick={() => (level > 0 ? setOpen(!open) : onLog(logged ? null : 0))}
+      <div className="flex min-h-16 items-center gap-3 ps-3 pe-2">
+        <Watering trigger={drops} size={32} className="shrink-0" />
+        <button type="button" aria-expanded={level > 0 ? open : undefined} onClick={() => (level > 0 ? setOpen(!open) : tapLog(logged ? null : 0))}
           className="flex flex-1 flex-col items-start rounded-input py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
           <span className="text-base text-text">{name}</span>
           <span className="text-sm text-muted">{note}</span>
         </button>
         <button type="button" role="checkbox" aria-checked={logged} aria-label={`${name}: ${logged ? 'تم' : 'لسا'}`}
-          onClick={() => { setOpen(false); onLog(logged ? null : level) }}
+          onClick={() => { setOpen(false); tapLog(logged ? null : level) }}
           className="flex size-12 shrink-0 items-center justify-center rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
           <span className={cn('flex size-9 items-center justify-center rounded-pill border-2 transition-colors duration-150',
             logged ? 'border-growth bg-growth text-paper' : 'border-muted/80')}>
@@ -570,7 +588,7 @@ function HabitRow({
             { value: 0, label: levels[0], hint: 'الحد الأدنى' },
           ].map((o) => (
             <button key={o.value} type="button" role="radio" aria-checked={done === o.value}
-              onClick={() => { onLog(o.value); setOpen(false) }}
+              onClick={() => { tapLog(o.value); setOpen(false) }}
               className={cn('flex min-h-12 items-center justify-between gap-2 rounded-input border px-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong',
                 done === o.value ? 'border-ink' : 'border-line')}>
               <span className="text-base text-text">{o.label}</span>

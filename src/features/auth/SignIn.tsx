@@ -1,4 +1,5 @@
-import { ArrowRight, Loader2, WifiOff } from 'lucide-react'
+import { SeedLoader } from '@/components/motion'
+import { ArrowRight, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { PATHS, linkTo } from '@/app/router'
 import { PathMark } from '@/components/path-mark'
@@ -134,12 +135,12 @@ export function SignIn({ linkError }: { linkError?: string }) {
             </div>
             {error && <span id="signin-error"><ErrorNote>{error}</ErrorNote></span>}
             <Button type="submit" size="lg" disabled={!online || sending || pending === 'google'}>
-              {sending && <Loader2 className="animate-spin" aria-hidden />}
+              {sending && <SeedLoader label="" size={20} />}
               {sending ? 'عم نبعت الرمز' : 'ابعتلي رمز الدخول'}
             </Button>
             {googleEnabled && (
               <Button type="button" variant="outline" size="lg" onClick={onGoogle} disabled={!online || pending !== null}>
-                {pending === 'google' && <Loader2 className="animate-spin" aria-hidden />}
+                {pending === 'google' && <SeedLoader label="" size={20} />}
                 الدخول بحساب Google
               </Button>
             )}
@@ -166,7 +167,7 @@ export function SignIn({ linkError }: { linkError?: string }) {
             </div>
             {error && <span id="code-error"><ErrorNote>{error}</ErrorNote></span>}
             <Button type="submit" size="lg" disabled={!online || pending === 'verify' || code.length !== 6}>
-              {pending === 'verify' && <Loader2 className="animate-spin" aria-hidden />}
+              {pending === 'verify' && <SeedLoader label="" size={20} />}
               دخول
             </Button>
             <div className="flex items-center justify-between gap-2">

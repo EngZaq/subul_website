@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { ChevronDown } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
@@ -26,7 +27,7 @@ export function WeekCard({ userId, today, gender }: { userId: string; today: str
         <button type="button" onClick={retry} className={link}>نجرّب كمان مرة</button>
       </div>
     )
-  if (!state) return <div aria-busy="true" aria-label="عم نحمّل محطة الأسبوع" className="h-36 animate-pulse rounded-card bg-surface" />
+  if (!state) return <SeedLoader label="عم نحمّل محطة الأسبوع" className="self-center py-8" />
   const { week, verses, done, pending } = state
   // No station before the start, after the last week, or while the week waits for review.
   if (!week) return null

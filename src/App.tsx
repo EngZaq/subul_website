@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { PATHS, back, navigate, signedOutPath, usePath } from '@/app/router'
 import { ErrorNote, Screen } from '@/components/screen'
@@ -39,7 +40,11 @@ async function fetchAccount(id: string): Promise<Omit<Loaded, 'userId'>> {
 }
 
 function Splash({ stage }: { stage: 'session' | 'account' }) {
-  return <main aria-busy="true" aria-label="عم نحمّل" data-stage={stage} className="min-h-dvh bg-paper" />
+  return (
+    <main aria-busy="true" data-stage={stage} className="flex min-h-dvh items-center justify-center bg-paper">
+      <SeedLoader label="عم نحمّل" />
+    </main>
+  )
 }
 
 export function App() {

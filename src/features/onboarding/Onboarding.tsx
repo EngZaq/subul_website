@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Check, Loader2, Lock } from 'lucide-react'
+import { SeedLoader } from '@/components/motion'
+import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ChoiceList } from '@/components/choice'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -150,10 +151,7 @@ export function Onboarding({
               </Button>
             </>
           ) : (
-            <div className="flex flex-col gap-3" aria-busy="true" aria-label="عم نحمّل">
-              <div className="h-8 w-2/3 animate-pulse rounded-input bg-line" />
-              {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-card bg-surface" />)}
-            </div>
+            <SeedLoader label="عم نحمّل" className="self-center py-8" />
           )}
         </div>
       </Screen>
@@ -222,9 +220,7 @@ function NoteStep({ top, text, onNext }: { top: ReactNode; text: string | undefi
             <p className="border-t border-line pt-3 text-sm text-muted">فريق سُبُل</p>
           </div>
         ) : (
-          <div role="status" className="h-32 animate-pulse rounded-card bg-surface">
-            <span className="sr-only">عم نحمّل</span>
-          </div>
+          <SeedLoader label="عم نحمّل" className="self-center py-8" />
         )}
       </div>
     </Screen>
@@ -306,7 +302,7 @@ function ProfileStep({ top, userId, onSaved }: { top: ReactNode; userId: string;
         <>
           {saveError && <ErrorNote>{saveError}</ErrorNote>}
           <Button type="submit" form="profile-form" size="lg" disabled={saving}>
-            {saving && <Loader2 className="animate-spin" aria-hidden />}
+            {saving && <SeedLoader label="" size={20} />}
             يلا نكمّل
           </Button>
         </>
@@ -400,7 +396,7 @@ function HabitsStep({
         <>
           {error && <ErrorNote>{error}</ErrorNote>}
           <Button size="lg" onClick={save} disabled={saving || chosen.length === 0}>
-            {saving && <Loader2 className="animate-spin" aria-hidden />}
+            {saving && <SeedLoader label="" size={20} />}
             تمام، هدول عاداتي
           </Button>
         </>
@@ -500,7 +496,7 @@ function AnchorStep({ top, gender, userId, initial, onSaved }: { top: ReactNode;
     }
   }
   return (
-    <Screen top={top} footer={<>{error && <ErrorNote>{error}</ErrorNote>}<Button size="lg" onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" aria-hidden />}تمام</Button></>}>
+    <Screen top={top} footer={<>{error && <ErrorNote>{error}</ErrorNote>}<Button size="lg" onClick={save} disabled={saving}>{saving && <SeedLoader label="" size={20} />}تمام</Button></>}>
       <div className="flex flex-col gap-6 pt-6">
         <div className="flex flex-col gap-2">
           <Title>{g(gender, 'بعد أي صلاة رح تسجّل يومك؟', 'بعد أي صلاة رح تسجّلي يومك؟')}</Title>
@@ -533,7 +529,7 @@ function RewardStep({ top, gender, userId, onSaved }: { top: ReactNode; gender: 
     <Screen top={top} footer={
       <>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Button size="lg" onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" aria-hidden />}{text.trim() ? g(gender, 'احفظ وعدي', 'احفظي وعدي') : 'بكتبها بعدين'}</Button>
+        <Button size="lg" onClick={save} disabled={saving}>{saving && <SeedLoader label="" size={20} />}{text.trim() ? g(gender, 'احفظ وعدي', 'احفظي وعدي') : 'بكتبها بعدين'}</Button>
       </>
     }>
       <div className="flex flex-col gap-6 pt-6">
@@ -572,7 +568,7 @@ function LetterStep({ top, gender, userId, onSaved }: { top: ReactNode; gender: 
     <Screen top={top} footer={
       <>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Button size="lg" onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" aria-hidden />}{text.trim() ? 'اقفل الرسالة' : 'بكتبها بعدين'}</Button>
+        <Button size="lg" onClick={save} disabled={saving}>{saving && <SeedLoader label="" size={20} />}{text.trim() ? 'اقفل الرسالة' : 'بكتبها بعدين'}</Button>
       </>
     }>
       <div className="flex flex-col gap-6 pt-6">

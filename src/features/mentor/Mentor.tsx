@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { MessageCircle, RefreshCw, WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -81,9 +82,7 @@ export function Mentor() {
         )}
 
         {members === null && (
-          <div aria-busy="true" aria-label="عم نحمّل المجموعة" className="flex flex-col gap-2">
-            {[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-card bg-surface" />)}
-          </div>
+          <SeedLoader label="عم نحمّل المجموعة" className="self-center py-8" />
         )}
 
         {members?.length === 0 && !error && (

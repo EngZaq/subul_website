@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { ArrowRight, Check, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -133,9 +134,7 @@ export function Ramadan({
         )}
 
         {loading ? (
-          <div aria-busy="true" aria-label="عم نحمّل وضع رمضان" className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-card bg-surface" />)}
-          </div>
+          <SeedLoader label="عم نحمّل وضع رمضان" className="self-center py-8" />
         ) : (
           <>
             {letter && (

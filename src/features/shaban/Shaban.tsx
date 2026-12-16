@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { ArrowRight, Check, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -117,9 +118,7 @@ export function Shaban({
         )}
 
         {loading ? (
-          <div aria-busy="true" aria-label="عم نحمّل ميزات شعبان" className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-card bg-surface" />)}
-          </div>
+          <SeedLoader label="عم نحمّل ميزات شعبان" className="self-center py-8" />
         ) : (
           <>
             {goal && (

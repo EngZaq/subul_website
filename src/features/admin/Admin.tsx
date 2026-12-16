@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { Plus, RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -106,9 +107,7 @@ export function Admin() {
         )}
 
         {loading ? (
-          <div aria-busy="true" aria-label="عم نحمّل بيانات الإدارة" className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-card bg-surface" />)}
-          </div>
+          <SeedLoader label="عم نحمّل بيانات الإدارة" className="self-center py-8" />
         ) : (
           <>
             <section aria-labelledby="create-group" className="flex flex-col gap-3">

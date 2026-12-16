@@ -1,0 +1,138 @@
+/* Subul motion kit — every animation the app uses for "life".
+   Rules: transform + opacity + stroke-dashoffset only; tokens only; base styles are the
+   final state, so prefers-reduced-motion simply shows the finished picture. */
+
+.sm-svg { display: block; overflow: visible; }
+.sm-svg * { transform-box: fill-box; }
+
+/* ---------- shared keyframes ---------- */
+@keyframes sm-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sm-pop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.14); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes sm-grow-up { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes sm-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sm-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes sm-sway-once { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 65% { transform: rotate(2deg); } }
+
+/* ---------- sway: any plant at rest ---------- */
+.sm-sway { transform-origin: 50% 100%; animation: sm-sway 6s ease-in-out infinite; }
+
+/* ---------- 1. Watering: a drop falls, the soil ripples, the plant drinks ---------- */
+.sm-soil { fill: var(--line); }
+.sm-stem { fill: none; stroke: var(--growth); stroke-width: 2.5; stroke-linecap: round; }
+.sm-leaf { fill: var(--growth); }
+.sm-water-drop { fill: var(--sky); opacity: 0; }
+.sm-water-ripple { fill: none; stroke: var(--sky); stroke-width: 1.5; opacity: 0; transform-origin: center; }
+.sm-water-plant { transform-origin: 50% 100%; }
+@keyframes sm-drop-fall {
+  0% { transform: translateY(-6px); opacity: 0; }
+  15% { opacity: 1; }
+  80% { transform: translateY(34px); opacity: 1; }
+  100% { transform: translateY(36px) scaleX(1.4) scaleY(.3); opacity: 0; }
+}
+@keyframes sm-ripple { 0% { transform: scale(.3); opacity: 0; } 12% { opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes sm-drink { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.1, 1.06); } 70% { transform: scale(.98, 1); } }
+.sm-water.is-play .sm-water-drop { animation: sm-drop-fall .62s cubic-bezier(.5, 0, .9, .5) both; }
+.sm-water.is-play .sm-water-ripple { animation: sm-ripple .55s .56s ease-out both; }
+.sm-water.is-play .sm-water-plant { animation: sm-drink .55s .6s ease-out both; }
+
+/* ---------- 2. Prayer check: ring closes, fill pops, three leaves burst ---------- */
+.sm-check-ring { fill: none; stroke: color-mix(in srgb, var(--muted) 80%, transparent); stroke-width: 1.75; }
+.sm-check.is-on .sm-check-ring { stroke: var(--growth); stroke-dasharray: 1; }
+.sm-check-fill { fill: var(--growth); opacity: 0; transform-origin: center; }
+.sm-check.is-on .sm-check-fill { opacity: 1; }
+.sm-check-mark { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.sm-check.is-on .sm-check-mark { stroke-dashoffset: 0; }
+.sm-burst { fill: var(--growth); opacity: 0; transform-origin: center; }
+.sm-b1 { --dx: 0px; --dy: -15px; --r: 0deg; }
+.sm-b2 { --dx: 13px; --dy: 8px; --r: 120deg; }
+.sm-b3 { --dx: -13px; --dy: 8px; --r: 240deg; }
+@keyframes sm-burst {
+  0% { transform: translate(0, 0) rotate(var(--r)) scale(.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); opacity: 0; }
+}
+.sm-check.is-play .sm-check-ring { animation: sm-draw .34s ease-out both; }
+.sm-check.is-play .sm-check-fill { animation: sm-pop .42s .1s cubic-bezier(.2, .9, .3, 1.3) both; }
+.sm-check.is-play .sm-check-mark { animation: sm-draw .26s .3s ease-out both; }
+.sm-check.is-play .sm-burst { animation: sm-burst .62s .22s ease-out both; }
+
+/* ---------- 3. Day kept: halo, fruit, drifting leaves ---------- */
+.sm-kept-plant { transform-origin: 50% 100%; }
+.sm-kept-fruit { fill: var(--gold); transform-origin: center; }
+.sm-kept-halo { fill: var(--gold); opacity: 0; transform-origin: center; }
+.sm-kept-petal { fill: var(--growth); opacity: 0; transform-origin: center; }
+.sm-p1 { --dx: -26px; --dy: -30px; --r: -40deg; animation-delay: .45s !important; }
+.sm-p2 { --dx: 24px; --dy: -34px; --r: 50deg; animation-delay: .55s !important; }
+.sm-p3 { --dx: -12px; --dy: -46px; --r: -15deg; animation-delay: .7s !important; }
+.sm-p4 { --dx: 16px; --dy: -52px; --r: 25deg; animation-delay: .8s !important; }
+@keyframes sm-halo { 0% { transform: scale(.4); opacity: 0; } 35% { opacity: .22; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes sm-petal {
+  0% { transform: translate(0, 0) rotate(0) scale(.6); opacity: 0; }
+  25% { opacity: .9; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); opacity: 0; }
+}
+.sm-kept.is-play .sm-kept-plant { animation: sm-sway-once 1.3s .2s ease-in-out both; }
+.sm-kept.is-play .sm-kept-halo { animation: sm-halo 1.1s .15s ease-out both; }
+.sm-kept.is-play .sm-kept-fruit { animation: sm-pop .5s .25s cubic-bezier(.2, .9, .3, 1.3) both; }
+.sm-kept.is-play .sm-kept-petal { animation: sm-petal 1.5s ease-out both; }
+
+/* ---------- 4. Week path: the road draws in, days light up one by one ---------- */
+.sm-week-road { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.sm-week-node { stroke-width: 2; transform-origin: center; }
+.sm-week-node.is-kept { fill: var(--growth); stroke: var(--growth); }
+.sm-week-node.is-hard { fill: var(--paper); stroke: var(--growth); }
+.sm-week-node.is-empty { fill: var(--paper); stroke: color-mix(in srgb, var(--muted) 80%, transparent); }
+.sm-week-node.is-future { fill: var(--paper); stroke: var(--line); }
+.sm-week-dot { fill: var(--growth); transform-origin: center; }
+.sm-week-today { fill: none; stroke: var(--growth); stroke-width: 1.5; opacity: 0; transform-origin: center; }
+.sm-week-label { fill: var(--muted); font-size: 11px; text-anchor: middle; font-family: inherit; }
+.sm-week-label.is-today { fill: var(--ink); font-weight: 600; }
+@keyframes sm-today { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2); opacity: 0; } }
+.sm-week.is-play .sm-week-road { animation: sm-draw .9s ease-in-out both; }
+.sm-week.is-play .sm-week-node,
+.sm-week.is-play .sm-week-dot { animation: sm-pop .4s cubic-bezier(.2, .9, .3, 1.3) both; }
+.sm-week-today { animation: sm-today 2.6s 1.2s ease-out infinite; }
+.sm-d0 { animation-delay: .15s !important; } .sm-d1 { animation-delay: .27s !important; }
+.sm-d2 { animation-delay: .39s !important; } .sm-d3 { animation-delay: .51s !important; }
+.sm-d4 { animation-delay: .63s !important; } .sm-d5 { animation-delay: .75s !important; }
+.sm-d6 { animation-delay: .87s !important; }
+
+/* ---------- 5. Seed loader: a seed breathes, a shoot tries the air ---------- */
+.sm-loader { display: inline-flex; position: relative; color: var(--muted); }
+.sm-loader-seed { fill: var(--muted); transform-origin: 50% 100%; animation: sm-seed 1.8s ease-in-out infinite; }
+.sm-loader-shoot { fill: none; stroke: var(--growth); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; animation: sm-shoot 1.8s ease-in-out infinite; }
+.sm-loader-leaf { fill: var(--growth); transform-origin: 0% 100%; animation: sm-shoot-leaf 1.8s ease-in-out infinite; }
+@keyframes sm-seed { 0%, 100% { transform: translateY(0) rotate(-18deg); } 50% { transform: translateY(-1.5px) rotate(-12deg); } }
+@keyframes sm-shoot { 0%, 15% { stroke-dashoffset: 1; } 55%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+@keyframes sm-shoot-leaf { 0%, 40% { transform: scale(0); } 60%, 78% { transform: scale(1); } 95%, 100% { transform: scale(0); } }
+.sm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 6. Ward done: the path draws, a sprout rises, fruit, then the words ---------- */
+.sm-ward { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; }
+.sm-ward-road { fill: none; stroke: var(--sky); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.sm-ward-start { fill: var(--ink); transform-origin: center; }
+.sm-ward-stem { fill: none; stroke: var(--growth); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.sm-ward-leaf { fill: var(--growth); transform-origin: 50% 100%; }
+.sm-ward-fruit { fill: var(--gold); transform-origin: center; }
+.sm-ward-text { text-align: center; }
+.sm-ward.is-play .sm-ward-start { animation: sm-pop .35s both; }
+.sm-ward.is-play .sm-ward-road { animation: sm-draw 1s .15s ease-in-out both; }
+.sm-ward.is-play .sm-ward-stem { animation: sm-draw .45s 1.05s ease-out both; }
+.sm-ward.is-play .sm-ward-leaf { animation: sm-pop .4s 1.35s cubic-bezier(.2, .9, .3, 1.3) both; }
+.sm-ward.is-play .sm-ward-leaf + .sm-ward-leaf { animation-delay: 1.45s; }
+.sm-ward.is-play .sm-ward-fruit { animation: sm-pop .45s 1.65s cubic-bezier(.2, .9, .3, 1.3) both; }
+.sm-ward.is-play .sm-ward-text { animation: sm-fade-up .5s 1.9s ease-out both; }
+
+/* ---------- 7. Grow in: any plant or card entering the screen ---------- */
+.sm-grow-in { transform-origin: 50% 100%; animation: sm-grow-up .7s cubic-bezier(.2, .8, .2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="sm-"] { animation: none !important; }
+  .sm-loader-shoot { stroke-dashoffset: 0; }
+  .sm-loader-leaf { transform: none; }
+  .sm-week-today { display: none; }
+}

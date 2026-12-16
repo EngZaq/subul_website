@@ -1,3 +1,4 @@
+import { SeedLoader } from '@/components/motion'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -55,9 +56,7 @@ export function Stumble({ gender, first, onBack }: { gender: Gender; first: Stum
             <Button variant="outline" size="lg" onClick={retry}>نجرّب كمان مرة</Button>
           </div>
         ) : !ordered ? (
-          <div aria-busy="true" aria-label="عم نحمّل الرسائل" className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-32 animate-pulse rounded-card bg-surface" />)}
-          </div>
+          <SeedLoader label="عم نحمّل الرسائل" className="self-center py-8" />
         ) : ordered.length === 0 ? (
           <p className="text-base text-muted">الرسائل لسا عم تتجهّز، وبتوصل قريب.</p>
         ) : (

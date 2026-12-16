@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./styles/tokens.css";
 @import "./styles/fonts.css";
+@import "./styles/subul-motion.css";
 
 /* Dark mode follows the device (DESIGN.md: light + dark). No toggle, so no inline script. */
 @custom-variant dark (@media (prefers-color-scheme: dark));

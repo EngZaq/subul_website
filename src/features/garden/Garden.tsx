@@ -1,3 +1,4 @@
+import { DayKept, SeedLoader } from '@/components/motion'
 import { ArrowRight, Check, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -109,9 +110,12 @@ export function Garden({
           <ArrowRight aria-hidden className="size-4" />
           رجوع لليوم
         </button>
-        <header className="flex flex-col gap-2">
-          <Title>حديقتك وتقدّمك</Title>
-          <Lede>خطوات صغيرة، من مكانك {g(gender, 'إنت', 'إنتِ')}.</Lede>
+        <header className="flex items-center gap-3">
+          <div className="flex flex-1 flex-col gap-2">
+            <Title>حديقتك وتقدّمك</Title>
+            <Lede>خطوات صغيرة، من مكانك {g(gender, 'إنت', 'إنتِ')}.</Lede>
+          </div>
+          {keptSet.has(today) && <DayKept trigger={0} size={80} className="shrink-0" />}
         </header>
 
         {error && (
@@ -125,10 +129,7 @@ export function Garden({
         )}
 
         {loading ? (
-          <div aria-busy="true" aria-label="عم نحمّل حديقتك" className="flex flex-col gap-3">
-            <div className="h-44 animate-pulse rounded-card bg-growth-soft" />
-            <div className="h-28 animate-pulse rounded-card bg-surface" />
-          </div>
+          <SeedLoader label="عم نحمّل حديقتك" className="self-center py-8" />
         ) : error ? null : (
           <>
             {milestone && (
@@ -150,7 +151,11 @@ export function Garden({
                   const stage = gardenStage(habit.level, month)
                   return (
                     <li key={habit.habitId} className="flex w-[calc((100%-1rem)/3)] flex-col items-start gap-1">
-                      <StagePlant stage={stage} tallest={tallest} className="max-w-28" />
+                      <div className="sm-grow-in w-full max-w-28">
+                        <div className="sm-sway">
+                          <StagePlant stage={stage} tallest={tallest} />
+                        </div>
+                      </div>
                       <h3 className="text-base text-text">{item.name}</h3>
                       <p className="text-sm text-muted">{stageLabel(stage)}</p>
                     </li>

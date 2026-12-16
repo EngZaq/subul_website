@@ -1,3 +1,4 @@
+import { SeedLoader, WeekPath } from '@/components/motion'
 import { ArrowRight, Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { StagePlant } from '@/components/stage-plant'
 import {
   getCurriculumWeek,
+  getProgressSnapshot,
   getHabitWeek,
   getWeeklyReviews,
   saveHabits,
@@ -14,6 +16,7 @@ import {
   type MyHabit,
 } from '@/lib/data'
 import { g } from '@/lib/gender'
+import { weekDays } from '@/features/today/week'
 import { addDays, localDay } from '@/lib/time'
 import { ACTIVE_CAP, gardenStage, monthOf, weeklySuggestion, canOpenNewHabit, type Decision } from '@/lib/journey'
 import { cn } from '@/lib/utils'
@@ -52,6 +55,19 @@ export function Review({
   const [saved, setSaved] = useState(false)
   const [question, setQuestion] = useState('')
   const [canAddHabit, setCanAddHabit] = useState(false)
+  const [keptDays, setKeptDays] = useState<string[] | null>(null)
+
+  // Decoration over the review: without it the review still works.
+  useEffect(() => {
+    let alive = true
+    getProgressSnapshot(habits.map((habit) => habit.habitId), start, today).then(
+      (progress) => alive && setKeptDays(progress.keptDays),
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [habits, start, today])
 
   useEffect(() => {
     let alive = true
@@ -182,10 +198,12 @@ export function Review({
           <Lede>{g(gender, 'شوف رحلتك بهدوء، وخليك أنت اللي تختار الخطوة الجاية.', 'شوفي رحلتك بهدوء، وخليكِ إنتِ اللي تختاري الخطوة الجاية.')}</Lede>
         </header>
 
+        {keptDays && <WeekPath {...weekDays(today, new Set(keptDays), new Set())} />}
+
         {error && <ErrorNote>{error}</ErrorNote>}
 
         {loading ? (
-          <div aria-busy="true" aria-label="عم نحمّل المراجعة" className="h-72 animate-pulse rounded-card bg-surface" />
+          <SeedLoader label="عم نحمّل المراجعة" className="self-center py-8" />
         ) : loadFailed ? null : (
           <>
             <ul className="divide-y divide-line border-y border-line">
