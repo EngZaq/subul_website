@@ -3,9 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>الورد — سُبُل (390×844 Light &amp; Dark)</title>
+  <title>صفحة الورد — سُبُل (390×844)</title>
   <style>
-    /* Subul DESIGN.md & FONTS.md tokens (light default, dark via data-theme="dark") */
     :root {
       --ink: #133E6D;
       --text: #1D2F45;
@@ -21,10 +20,6 @@
       --gold-strong: #886320;
       --gold-soft: #F7EDD8;
       --danger: #A63A2B;
-      --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-      --duration-tap: 150ms;
-      --duration-state: 250ms;
-      --duration-celebrate: 600ms;
     }
 
     [data-theme="dark"] {
@@ -44,7 +39,6 @@
       --danger: #E07A6A;
     }
 
-    /* Font declarations matching docs/FONTS.md & src/index.css */
     @font-face {
       font-family: "Thmanyah";
       src: local("Thmanyah Sans"), local("IBM Plex Sans Arabic");
@@ -75,7 +69,6 @@
     }
 
     html {
-      -webkit-text-size-adjust: 100%;
       font-synthesis: none;
     }
 
@@ -84,301 +77,196 @@
       padding: 24px 16px 48px;
       background: #D8D5C8;
       color: #1D2F45;
-      font-family: "Thmanyah", "IBM Plex Sans Arabic", system-ui, sans-serif;
+      font-family: "Thmanyah", "IBM Plex Sans Arabic", sans-serif;
       font-size: 16px;
       line-height: 1.7;
     }
 
-    .board-header {
-      max-width: 1200px;
-      margin: 0 auto 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .board-title {
-      margin: 0;
-      font-family: "Fouda Naskh", "Thmanyah", serif;
-      font-size: 28px;
-      line-height: 1.3;
-      color: #133E6D;
-    }
-
-    .board-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .ctrl-btn {
-      min-height: 40px;
-      padding: 8px 14px;
-      border-radius: 9999px;
-      border: 1px solid #9AA8B8;
-      background: #FFFFFF;
-      color: #1D2F45;
-      font-family: inherit;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .ctrl-btn.is-active {
-      background: #133E6D;
-      color: #F2F1EA;
-      border-color: #133E6D;
-    }
-
-    .section-group {
-      max-width: 1200px;
-      margin: 0 auto 36px;
-    }
-
-    .section-label {
-      margin: 0 0 12px;
-      font-size: 14px;
-      font-weight: 400;
-      color: #1D2F45;
-    }
-
-    .pair-row {
+    .row-390 {
       display: flex;
       flex-wrap: wrap;
       gap: 24px;
-      align-items: flex-start;
+      margin-bottom: 36px;
     }
 
-    /* Exact 390x844 mobile viewport frame */
-    .phone-frame {
+    .frame-390 {
       position: relative;
       width: 390px;
       height: 844px;
       background: var(--paper);
       color: var(--text);
-      border-radius: 28px;
       border: 1px solid var(--line);
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
     }
 
-    .phone-scroll {
-      flex: 1;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 20px;
-      overflow-y: auto;
-    }
-
-    .phone-body {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* Typography helpers */
-    .f-fouda {
-      font-family: "Fouda Naskh", "Thmanyah", "IBM Plex Sans Arabic", serif;
+    .w-title {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 358px;
+      height: 36px;
+      line-height: 36px;
+      margin: 0;
+      font-family: "Fouda Naskh", "Thmanyah", serif;
       font-size: 28px;
-      line-height: 1.3;
       color: var(--ink);
-      margin: 0;
     }
 
-    .f-fouda-lg {
-      font-family: "Fouda Naskh", "Thmanyah", "IBM Plex Sans Arabic", serif;
-      font-size: 32px;
-      line-height: 1.3;
-      color: var(--ink);
-      margin: 0;
-    }
-
-    .lead-line {
+    .w-sub {
+      position: absolute;
+      left: 16px;
+      top: 64px;
+      width: 358px;
+      height: 28px;
+      line-height: 28px;
       margin: 0;
       font-size: 16px;
-      line-height: 1.7;
       color: var(--muted);
     }
 
-    .num {
-      font-family: "Thmanyah", "IBM Plex Sans Arabic", sans-serif;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* 9:16 Video block <= 40% of 844px (<= 337px height; here 180px wide x 320px tall) */
-    .video-box {
-      position: relative;
-      width: 180px;
-      height: 320px;
-      margin: 0 auto;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .video-sky-accent {
+    /* <= 40% of 844px (337.6px): 168px x 298px (9:16) */
+    .w-video {
       position: absolute;
-      inset-inline-start: 16px;
-      top: 16px;
+      left: 111px;
+      top: 108px;
+      width: 168px;
+      height: 298px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .w-video-bar {
+      position: absolute;
+      right: 12px;
+      top: 12px;
       width: 28px;
       height: 4px;
       border-radius: 9999px;
-      background: var(--sky);
+      background: #89C6D1;
     }
 
-    .video-poster-note {
+    .w-video-label {
+      position: absolute;
+      left: 12px;
+      top: 116px;
+      width: 144px;
+      text-align: center;
       font-size: 14px;
       color: var(--muted);
-      text-align: center;
-      padding: 12px;
     }
 
-    .play-btn {
+    .w-play {
       position: absolute;
-      width: 52px;
-      height: 52px;
+      left: 60px;
+      top: 164px;
+      width: 48px;
+      height: 48px;
       border-radius: 9999px;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
-      font-family: inherit;
       font-size: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       cursor: pointer;
     }
 
-    .play-btn:focus-visible,
-    .btn-primary:focus-visible,
-    .btn-secondary:focus-visible,
-    .chip-btn:focus-visible,
-    .link-quiet:focus-visible,
-    .input-code:focus-visible {
-      outline: 2px solid var(--sky-strong);
-      outline-offset: 2px;
-    }
-
-    /* Ward reading text in Amiri */
-    .ward-reading-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+    .w-amiri-box {
+      position: absolute;
+      left: 16px;
+      top: 424px;
+      width: 358px;
+      height: 112px;
       padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
     }
 
-    .ward-amiri {
+    .w-amiri {
       margin: 0;
       font-family: "Amiri", serif;
       font-size: 20px;
-      line-height: 1.85;
+      line-height: 1.8;
       color: var(--text);
-      text-align: right;
     }
 
-    /* Bottom action area (bottom third of 844px) */
-    .bottom-zone {
-      padding-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .btn-primary {
-      width: 100%;
-      min-height: 48px;
-      padding: 12px 16px;
+    .w-cta {
+      position: absolute;
+      left: 16px;
+      top: 716px;
+      width: 358px;
+      height: 48px;
+      line-height: 48px;
       border-radius: 9999px;
       border: none;
       background: var(--ink);
       color: var(--paper);
       font-family: inherit;
       font-size: 16px;
-      line-height: 1.4;
-      cursor: pointer;
-      transition: opacity var(--duration-tap) var(--motion-ease);
-    }
-
-    .btn-secondary {
-      width: 100%;
-      min-height: 48px;
-      padding: 12px 16px;
-      border-radius: 9999px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 14px;
-      line-height: 1.4;
-      cursor: pointer;
-    }
-
-    .link-quiet {
-      align-self: center;
-      min-height: 48px;
-      padding: 8px 12px;
-      display: inline-flex;
-      align-items: center;
-      color: var(--sky-strong);
-      font-size: 14px;
+      text-align: center;
       text-decoration: none;
-      background: none;
-      border: none;
       cursor: pointer;
     }
 
-    /* Quick sign-in sheet overlay */
-    .sheet-backdrop {
+    .w-quiet-link {
       position: absolute;
-      inset: 0;
-      background: rgba(15, 27, 42, 0.45);
-      display: none;
-      flex-direction: column;
-      justify-content: flex-end;
-      z-index: 10;
+      left: 16px;
+      top: 776px;
+      width: 358px;
+      height: 48px;
+      line-height: 48px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--sky-strong);
+      text-decoration: none;
     }
 
-    .sheet-backdrop.is-open {
-      display: flex;
-    }
-
-    .sheet-card {
-      background: var(--surface);
-      color: var(--text);
+    /* Quick sign-in sheet (B) */
+    .w-sheet {
+      position: absolute;
+      left: 0;
+      top: 412px;
+      width: 390px;
+      height: 432px;
+      padding: 16px;
       border-top-left-radius: 16px;
       border-top-right-radius: 16px;
       border-top: 1px solid var(--line);
-      padding: 20px 16px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+      background: var(--surface);
+      display: none;
     }
 
-    .sheet-title {
-      margin: 0;
+    .w-sheet.is-open {
+      display: block;
+    }
+
+    .w-sheet-title {
+      position: relative;
+      margin: 0 0 16px;
       font-family: "Fouda Naskh", "Thmanyah", serif;
       font-size: 24px;
       line-height: 1.3;
       color: var(--ink);
     }
 
-    .auth-row {
-      display: flex;
-      gap: 8px;
+    .w-google-btn {
+      width: 358px;
+      height: 48px;
+      margin-bottom: 12px;
+      border-radius: 9999px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
     }
 
-    .input-code {
-      flex: 1;
-      min-height: 48px;
+    .w-code-input {
+      width: 358px;
+      height: 48px;
+      margin-bottom: 12px;
       padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid var(--line);
@@ -388,27 +276,22 @@
       font-size: 16px;
     }
 
-    .turnstile-slot {
-      min-height: 48px;
+    .w-turnstile {
+      width: 358px;
+      height: 48px;
+      line-height: 48px;
+      padding: 0 12px;
+      margin-bottom: 12px;
       border-radius: 8px;
       border: 1px dashed var(--line);
       background: var(--paper);
-      padding: 8px 12px;
       font-size: 14px;
       color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
     }
 
-    .gender-group {
-      display: flex;
-      gap: 12px;
-    }
-
-    .chip-btn {
-      flex: 1;
-      min-height: 48px;
+    .w-gender-btn {
+      width: 172px;
+      height: 48px;
       border-radius: 9999px;
       border: 1px solid var(--line);
       background: var(--paper);
@@ -418,392 +301,274 @@
       cursor: pointer;
     }
 
-    .chip-btn.is-selected {
+    .w-gender-btn--first {
+      margin-left: 14px;
       border-color: var(--sky-strong);
       background: var(--growth-soft);
       color: var(--ink);
     }
 
-    /* Completed state (D) — gold used here only on completed badge/accent */
-    .done-banner {
-      background: var(--gold-soft);
-      border: 1px solid var(--gold);
+    /* Completed state (D) — gold accent on completion */
+    .w-done-card {
+      position: absolute;
+      left: 16px;
+      top: 76px;
+      width: 358px;
+      height: 540px;
       border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      text-align: center;
-    }
-
-    .done-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 9999px;
-      background: var(--gold-soft);
       border: 1px solid var(--gold);
-      color: var(--gold-strong);
-      font-size: 14px;
+      background: var(--gold-soft);
     }
 
-    .result-line {
+    .w-done-plant {
+      position: absolute;
+      left: 44px;
+      top: 12px;
+      width: 270px;
+      height: 216px;
+    }
+
+    .w-done-line {
+      position: absolute;
+      left: 16px;
+      top: 244px;
+      width: 326px;
+      height: 44px;
+      line-height: 44px;
       margin: 0;
-      font-size: 20px;
-      line-height: 1.5;
+      text-align: center;
+      font-size: 24px;
+      font-variant-numeric: tabular-nums;
       color: var(--ink);
     }
 
-    .uni-line {
+    .w-done-uni {
+      position: absolute;
+      left: 16px;
+      top: 296px;
+      width: 326px;
+      height: 36px;
+      line-height: 36px;
       margin: 0;
-      font-size: 16px;
-      line-height: 1.7;
+      text-align: center;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
       color: var(--growth);
     }
 
-    /* WardDone motion SVG (from src/styles/subul-motion.css & src/components/motion/index.tsx) */
-    .sm-svg { display: block; overflow: visible; }
-    .sm-svg * { transform-box: fill-box; }
-    .sm-ward { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; }
-    .sm-ward-road { fill: none; stroke: var(--sky); stroke-width: 3; stroke-linecap: round; }
-    .sm-ward-start { fill: var(--ink); }
-    .sm-ward-stem { fill: none; stroke: var(--growth); stroke-width: 3; stroke-linecap: round; }
-    .sm-ward-leaf { fill: var(--growth); }
-    .sm-ward-fruit { fill: var(--gold); }
-
-    /* Calm ended / not-found card (E) — no red */
-    .calm-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+    /* Calm ended / not found (E) — no red */
+    .w-calm-box {
+      position: absolute;
+      left: 16px;
+      top: 140px;
+      width: 358px;
+      height: 168px;
       padding: 20px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .w-calm-text {
+      margin: 12px 0 0;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <header class="board-header">
-    <h1 class="board-title">صفحة الورد في سُبُل</h1>
-    <div class="board-controls">
-      <button type="button" class="ctrl-btn is-active" id="toggle-sheet-btn">إظهار أو إخفاء نافذة الدخول السريع</button>
-    </div>
-  </header>
-
-  <!-- A. Signed-out visitor -->
-  <section class="section-group" aria-label="أ زائر غير مسجل الدخول">
-    <h2 class="section-label">أ · زائر غير مسجل الدخول (مع نافذة الدخول السريع عند النقر)</h2>
-    <div class="pair-row">
-      <!-- Light -->
-      <div class="phone-frame" data-theme="light">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <p class="lead-line">وقفة قصيرة يومية مع الذكر والتأمل في رحلة رمضان.</p>
-            <div class="video-box" aria-label="فيديو سُبُل">
-              <span class="video-sky-accent" aria-hidden="true"></span>
-              <span class="video-poster-note">ملصق مرئي بنسبة تسعة إلى ستة عشر</span>
-              <button type="button" class="play-btn" aria-label="تشغيل الفيديو">▶</button>
-            </div>
-            <div class="ward-reading-card">
-              <p class="ward-amiri">نص الورد — بانتظار اعتماد المراجع</p>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary js-open-sheet">أتممت الورد</button>
-          </div>
-        </div>
-
-        <!-- B. Quick sign-in sheet -->
-        <div class="sheet-backdrop is-open js-sheet" role="dialog" aria-label="الدخول السريع">
-          <div class="sheet-card">
-            <h4 class="sheet-title">إكمال الورد</h4>
-            <div class="auth-row">
-              <button type="button" class="btn-secondary">دخول عبر غوغل</button>
-              <input type="text" inputmode="numeric" maxlength="6" class="input-code num" placeholder="رمز من 6 أرقام" aria-label="رمز من 6 أرقام" />
-            </div>
-            <div class="turnstile-slot">
-              <span>مكان التحقق الأمني</span>
-              <span class="num">Turnstile</span>
-            </div>
-            <div class="gender-group" role="group" aria-label="الفئة">
-              <button type="button" class="chip-btn is-selected">شب</button>
-              <button type="button" class="chip-btn">بنت</button>
-            </div>
-            <button type="button" class="btn-primary js-close-sheet">تأكيد</button>
-          </div>
-        </div>
+  <!-- A + B: Signed-out visitor + quick sign-in sheet (Light & Dark) -->
+  <div class="row-390">
+    <div class="frame-390" data-theme="light">
+      <h1 class="w-title">ورد الصباح</h1>
+      <p class="w-sub">وقفة يومية هادئة مع الورد في رحلة رمضان.</p>
+      <div class="w-video">
+        <span class="w-video-bar" aria-hidden="true"></span>
+        <span class="w-video-label">ملصق تسعة إلى ستة عشر</span>
+        <button type="button" class="w-play" aria-label="تشغيل">▶</button>
       </div>
+      <div class="w-amiri-box">
+        <p class="w-amiri">نص الورد — بانتظار اعتماد المراجع</p>
+      </div>
+      <button type="button" class="w-cta js-open">أتممت الورد</button>
 
-      <!-- Dark -->
-      <div class="phone-frame" data-theme="dark">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <p class="lead-line">وقفة قصيرة يومية مع الذكر والتأمل في رحلة رمضان.</p>
-            <div class="video-box" aria-label="فيديو سُبُل">
-              <span class="video-sky-accent" aria-hidden="true"></span>
-              <span class="video-poster-note">ملصق مرئي بنسبة تسعة إلى ستة عشر</span>
-              <button type="button" class="play-btn" aria-label="تشغيل الفيديو">▶</button>
-            </div>
-            <div class="ward-reading-card">
-              <p class="ward-amiri">نص الورد — بانتظار اعتماد المراجع</p>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary js-open-sheet">أتممت الورد</button>
-          </div>
-        </div>
-
-        <div class="sheet-backdrop is-open js-sheet" role="dialog" aria-label="الدخول السريع">
-          <div class="sheet-card">
-            <h4 class="sheet-title">إكمال الورد</h4>
-            <div class="auth-row">
-              <button type="button" class="btn-secondary">دخول عبر غوغل</button>
-              <input type="text" inputmode="numeric" maxlength="6" class="input-code num" placeholder="رمز من 6 أرقام" aria-label="رمز من 6 أرقام" />
-            </div>
-            <div class="turnstile-slot">
-              <span>مكان التحقق الأمني</span>
-              <span class="num">Turnstile</span>
-            </div>
-            <div class="gender-group" role="group" aria-label="الفئة">
-              <button type="button" class="chip-btn is-selected">شب</button>
-              <button type="button" class="chip-btn">بنت</button>
-            </div>
-            <button type="button" class="btn-primary js-close-sheet">تأكيد</button>
-          </div>
+      <div class="w-sheet is-open js-sheet" role="dialog" aria-label="الدخول السريع">
+        <h2 class="w-sheet-title">إكمال الورد</h2>
+        <button type="button" class="w-google-btn">غوغل</button>
+        <input type="text" inputmode="numeric" maxlength="6" class="w-code-input" placeholder="رمز بريد من 6 أرقام" aria-label="رمز بريد من 6 أرقام" />
+        <div class="w-turnstile">Turnstile</div>
+        <div>
+          <button type="button" class="w-gender-btn w-gender-btn--first">شب</button>
+          <button type="button" class="w-gender-btn">بنت</button>
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- C. Signed-in, before completion (NO counters or participant numbers anywhere) -->
-  <section class="section-group" aria-label="ج مسجل الدخول قبل الإتمام">
-    <h2 class="section-label">ج · مسجل الدخول قبل الإتمام (بدون أي عداد أو أرقام مشاركين)</h2>
-    <div class="pair-row">
-      <div class="phone-frame" data-theme="light">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <p class="lead-line">وقفة قصيرة يومية مع الذكر والتأمل في رحلة رمضان.</p>
-            <div class="video-box">
-              <span class="video-sky-accent" aria-hidden="true"></span>
-              <span class="video-poster-note">ملصق مرئي بنسبة تسعة إلى ستة عشر</span>
-              <button type="button" class="play-btn" aria-label="تشغيل الفيديو">▶</button>
-            </div>
-            <div class="ward-reading-card">
-              <p class="ward-amiri">نص الورد — بانتظار اعتماد المراجع</p>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary">أتممت الورد</button>
-          </div>
-        </div>
+    <div class="frame-390" data-theme="dark">
+      <h1 class="w-title">ورد الصباح</h1>
+      <p class="w-sub">وقفة يومية هادئة مع الورد في رحلة رمضان.</p>
+      <div class="w-video">
+        <span class="w-video-bar" aria-hidden="true"></span>
+        <span class="w-video-label">ملصق تسعة إلى ستة عشر</span>
+        <button type="button" class="w-play" aria-label="تشغيل">▶</button>
       </div>
+      <div class="w-amiri-box">
+        <p class="w-amiri">نص الورد — بانتظار اعتماد المراجع</p>
+      </div>
+      <button type="button" class="w-cta js-open">أتممت الورد</button>
 
-      <div class="phone-frame" data-theme="dark">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <p class="lead-line">وقفة قصيرة يومية مع الذكر والتأمل في رحلة رمضان.</p>
-            <div class="video-box">
-              <span class="video-sky-accent" aria-hidden="true"></span>
-              <span class="video-poster-note">ملصق مرئي بنسبة تسعة إلى ستة عشر</span>
-              <button type="button" class="play-btn" aria-label="تشغيل الفيديو">▶</button>
-            </div>
-            <div class="ward-reading-card">
-              <p class="ward-amiri">نص الورد — بانتظار اعتماد المراجع</p>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary">أتممت الورد</button>
-          </div>
+      <div class="w-sheet is-open js-sheet" role="dialog" aria-label="الدخول السريع">
+        <h2 class="w-sheet-title">إكمال الورد</h2>
+        <button type="button" class="w-google-btn">غوغل</button>
+        <input type="text" inputmode="numeric" maxlength="6" class="w-code-input" placeholder="رمز بريد من 6 أرقام" aria-label="رمز بريد من 6 أرقام" />
+        <div class="w-turnstile">Turnstile</div>
+        <div>
+          <button type="button" class="w-gender-btn w-gender-btn--first">شب</button>
+          <button type="button" class="w-gender-btn">بنت</button>
         </div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- D1. After completion WITH university line (>=10) -->
-  <section class="section-group" aria-label="د بعد الإتمام مع سطر الجامعة">
-    <h2 class="section-label">د١ · بعد الإتمام مع سطر الجامعة (شب / بنت / غير محدد + الجامعة الأردنية)</h2>
-    <div class="pair-row">
-      <div class="phone-frame" data-theme="light">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <div class="done-banner">
-              <span class="done-badge">مكتمل</span>
-              <figure class="sm-ward">
-                <svg viewBox="0 0 220 124" width="220" height="124" aria-hidden="true" class="sm-svg">
-                  <circle class="sm-ward-start" cx="206" cy="92" r="5" />
-                  <path class="sm-ward-road" d="M206 92c-26-26-44 12-72-4s-44-30-70-6" />
-                  <path class="sm-ward-stem" d="M64 82c0-14-1-26 0-40" />
-                  <path class="sm-ward-leaf" d="M64 64c-11 0-17-7-17-15 10 0 17 7 17 15Z" />
-                  <path class="sm-ward-leaf" d="M64 56c11 0 17-7 17-15-10 0-17 7-17 15Z" />
-                  <circle class="sm-ward-fruit" cx="64" cy="36" r="6.5" />
-                </svg>
-                <figcaption>
-                  <p class="result-line">إنت واحد من <span class="num">1,240</span> أتمّوا هالورد</p>
-                  <p class="result-line">إنتِ وحدة من <span class="num">1,240</span> أتمّوا هالورد</p>
-                  <p class="result-line">معك <span class="num">1,240</span> أتمّوا هالورد</p>
-                  <p class="uni-line">من الجامعة الأردنية: <span class="num">86</span></p>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary">شارك على الستوري</button>
-            <a href="#journey" class="link-quiet">العودة إلى الرحلة</a>
-          </div>
-        </div>
+  <!-- C: Signed-in before completion (NO counters anywhere) -->
+  <div class="row-390">
+    <div class="frame-390" data-theme="light">
+      <h1 class="w-title">ورد الصباح</h1>
+      <p class="w-sub">وقفة يومية هادئة مع الورد في رحلة رمضان.</p>
+      <div class="w-video">
+        <span class="w-video-bar" aria-hidden="true"></span>
+        <span class="w-video-label">ملصق تسعة إلى ستة عشر</span>
+        <button type="button" class="w-play" aria-label="تشغيل">▶</button>
       </div>
-
-      <div class="phone-frame" data-theme="dark">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <div class="done-banner">
-              <span class="done-badge">مكتمل</span>
-              <figure class="sm-ward">
-                <svg viewBox="0 0 220 124" width="220" height="124" aria-hidden="true" class="sm-svg">
-                  <circle class="sm-ward-start" cx="206" cy="92" r="5" />
-                  <path class="sm-ward-road" d="M206 92c-26-26-44 12-72-4s-44-30-70-6" />
-                  <path class="sm-ward-stem" d="M64 82c0-14-1-26 0-40" />
-                  <path class="sm-ward-leaf" d="M64 64c-11 0-17-7-17-15 10 0 17 7 17 15Z" />
-                  <path class="sm-ward-leaf" d="M64 56c11 0 17-7 17-15-10 0-17 7-17 15Z" />
-                  <circle class="sm-ward-fruit" cx="64" cy="36" r="6.5" />
-                </svg>
-                <figcaption>
-                  <p class="result-line">إنت واحد من <span class="num">1,240</span> أتمّوا هالورد</p>
-                  <p class="result-line">إنتِ وحدة من <span class="num">1,240</span> أتمّوا هالورد</p>
-                  <p class="result-line">معك <span class="num">1,240</span> أتمّوا هالورد</p>
-                  <p class="uni-line">من الجامعة الأردنية: <span class="num">86</span></p>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary">شارك على الستوري</button>
-            <a href="#journey" class="link-quiet">العودة إلى الرحلة</a>
-          </div>
-        </div>
+      <div class="w-amiri-box">
+        <p class="w-amiri">نص الورد — بانتظار اعتماد المراجع</p>
       </div>
+      <button type="button" class="w-cta">أتممت الورد</button>
     </div>
-  </section>
 
-  <!-- D2. After completion WITHOUT university line (<10, no gap, no placeholder) -->
-  <section class="section-group" aria-label="د بعد الإتمام بدون سطر الجامعة">
-    <h2 class="section-label">د٢ · بعد الإتمام بدون سطر الجامعة (أقل من عشرة، بلا فراغ أو بديل)</h2>
-    <div class="pair-row">
-      <div class="phone-frame" data-theme="light">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <div class="done-banner">
-              <span class="done-badge">مكتمل</span>
-              <figure class="sm-ward">
-                <svg viewBox="0 0 220 124" width="220" height="124" aria-hidden="true" class="sm-svg">
-                  <circle class="sm-ward-start" cx="206" cy="92" r="5" />
-                  <path class="sm-ward-road" d="M206 92c-26-26-44 12-72-4s-44-30-70-6" />
-                  <path class="sm-ward-stem" d="M64 82c0-14-1-26 0-40" />
-                  <path class="sm-ward-leaf" d="M64 64c-11 0-17-7-17-15 10 0 17 7 17 15Z" />
-                  <path class="sm-ward-leaf" d="M64 56c11 0 17-7 17-15-10 0-17 7-17 15Z" />
-                  <circle class="sm-ward-fruit" cx="64" cy="36" r="6.5" />
-                </svg>
-                <figcaption>
-                  <p class="result-line">إنت واحد من <span class="num">1,240</span> أتمّوا هالورد</p>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary">شارك على الستوري</button>
-            <a href="#journey" class="link-quiet">العودة إلى الرحلة</a>
-          </div>
-        </div>
+    <div class="frame-390" data-theme="dark">
+      <h1 class="w-title">ورد الصباح</h1>
+      <p class="w-sub">وقفة يومية هادئة مع الورد في رحلة رمضان.</p>
+      <div class="w-video">
+        <span class="w-video-bar" aria-hidden="true"></span>
+        <span class="w-video-label">ملصق تسعة إلى ستة عشر</span>
+        <button type="button" class="w-play" aria-label="تشغيل">▶</button>
       </div>
-
-      <div class="phone-frame" data-theme="dark">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <h3 class="f-fouda">ورد الصباح</h3>
-            <div class="done-banner">
-              <span class="done-badge">مكتمل</span>
-              <figure class="sm-ward">
-                <svg viewBox="0 0 220 124" width="220" height="124" aria-hidden="true" class="sm-svg">
-                  <circle class="sm-ward-start" cx="206" cy="92" r="5" />
-                  <path class="sm-ward-road" d="M206 92c-26-26-44 12-72-4s-44-30-70-6" />
-                  <path class="sm-ward-stem" d="M64 82c0-14-1-26 0-40" />
-                  <path class="sm-ward-leaf" d="M64 64c-11 0-17-7-17-15 10 0 17 7 17 15Z" />
-                  <path class="sm-ward-leaf" d="M64 56c11 0 17-7 17-15-10 0-17 7-17 15Z" />
-                  <circle class="sm-ward-fruit" cx="64" cy="36" r="6.5" />
-                </svg>
-                <figcaption>
-                  <p class="result-line">إنت واحد من <span class="num">1,240</span> أتمّوا هالورد</p>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <button type="button" class="btn-primary">شارك على الستوري</button>
-            <a href="#journey" class="link-quiet">العودة إلى الرحلة</a>
-          </div>
-        </div>
+      <div class="w-amiri-box">
+        <p class="w-amiri">نص الورد — بانتظار اعتماد المراجع</p>
       </div>
+      <button type="button" class="w-cta">أتممت الورد</button>
     </div>
-  </section>
+  </div>
 
-  <!-- E. Ward not found / ended -->
-  <section class="section-group" aria-label="ه ورد غير موجود أو منته">
-    <h2 class="section-label">هـ · ورد غير موجود أو منته (هادئ، بلا لون أحمر، ورابط لأحدث ورد)</h2>
-    <div class="pair-row">
-      <div class="phone-frame" data-theme="light">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <div class="calm-card">
-              <h3 class="f-fouda">انتهت مدة هذا الورد</h3>
-              <p class="lead-line">يمكنك المتابعة مع أحدث ورد متاح الآن ضمن الرحلة.</p>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <a href="#latest-ward" class="btn-primary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">الانتقال إلى أحدث ورد</a>
-          </div>
-        </div>
+  <!-- D: After completion — separate frames per gender, with & without uni >= 10, both quiet links -->
+  <div class="row-390">
+    <!-- شب + uni >= 10 + ابدأ رحلتك -->
+    <div class="frame-390" data-theme="light">
+      <h1 class="w-title">ورد الصباح</h1>
+      <div class="w-done-card">
+        <svg class="w-done-plant" viewBox="0 0 500 400" width="270" height="216" aria-hidden="true">
+          <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+          <path fill="#1F7A4D" d="M244 330 L254 330 L254 114 L244 114 Z" />
+          <path fill="#1F7A4D" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+          <path fill="#1F7A4D" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+          <path fill="#1F7A4D" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+          <path fill="#1F7A4D" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+          <circle cx="249" cy="96" r="24" fill="#B8862B" />
+        </svg>
+        <p class="w-done-line">إنت واحد من 1,240 أتمّوا هالورد</p>
+        <p class="w-done-uni">من الجامعة الأردنية: 86</p>
       </div>
-
-      <div class="phone-frame" data-theme="dark">
-        <div class="phone-scroll">
-          <div class="phone-body">
-            <div class="calm-card">
-              <h3 class="f-fouda">انتهت مدة هذا الورد</h3>
-              <p class="lead-line">يمكنك المتابعة مع أحدث ورد متاح الآن ضمن الرحلة.</p>
-            </div>
-          </div>
-          <div class="bottom-zone">
-            <a href="#latest-ward" class="btn-primary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">الانتقال إلى أحدث ورد</a>
-          </div>
-        </div>
-      </div>
+      <button type="button" class="w-cta">شارك على الستوري</button>
+      <a href="#start-journey" class="w-quiet-link">ابدأ رحلتك</a>
     </div>
-  </section>
+
+    <!-- بنت + uni >= 10 + ارجع لرحلتك -->
+    <div class="frame-390" data-theme="light">
+      <h1 class="w-title">ورد الصباح</h1>
+      <div class="w-done-card">
+        <svg class="w-done-plant" viewBox="0 0 500 400" width="270" height="216" aria-hidden="true">
+          <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+          <path fill="#1F7A4D" d="M244 330 L254 330 L254 114 L244 114 Z" />
+          <path fill="#1F7A4D" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+          <path fill="#1F7A4D" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+          <path fill="#1F7A4D" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+          <path fill="#1F7A4D" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+          <circle cx="249" cy="96" r="24" fill="#B8862B" />
+        </svg>
+        <p class="w-done-line">إنتِ وحدة من 1,240 أتمّوا هالورد</p>
+        <p class="w-done-uni">من الجامعة الأردنية: 86</p>
+      </div>
+      <button type="button" class="w-cta">شارك على الستوري</button>
+      <a href="#back-journey" class="w-quiet-link">ارجع لرحلتك</a>
+    </div>
+  </div>
+
+  <div class="row-390">
+    <!-- unknown + without uni line + ابدأ رحلتك (Light) -->
+    <div class="frame-390" data-theme="light">
+      <h1 class="w-title">ورد الصباح</h1>
+      <div class="w-done-card">
+        <svg class="w-done-plant" viewBox="0 0 500 400" width="270" height="216" aria-hidden="true">
+          <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+          <path fill="#1F7A4D" d="M244 330 L254 330 L254 114 L244 114 Z" />
+          <path fill="#1F7A4D" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+          <path fill="#1F7A4D" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+          <path fill="#1F7A4D" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+          <path fill="#1F7A4D" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+          <circle cx="249" cy="96" r="24" fill="#B8862B" />
+        </svg>
+        <p class="w-done-line">معك 1,240 أتمّوا هالورد</p>
+      </div>
+      <button type="button" class="w-cta">شارك على الستوري</button>
+      <a href="#start-journey" class="w-quiet-link">ابدأ رحلتك</a>
+    </div>
+
+    <!-- شب + uni >= 10 + ارجع لرحلتك (Dark) -->
+    <div class="frame-390" data-theme="dark">
+      <h1 class="w-title">ورد الصباح</h1>
+      <div class="w-done-card">
+        <svg class="w-done-plant" viewBox="0 0 500 400" width="270" height="216" aria-hidden="true">
+          <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+          <path fill="#4CB383" d="M244 330 L254 330 L254 114 L244 114 Z" />
+          <path fill="#4CB383" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+          <path fill="#4CB383" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+          <path fill="#4CB383" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+          <path fill="#4CB383" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+          <circle cx="249" cy="96" r="24" fill="#D9AE57" />
+        </svg>
+        <p class="w-done-line">إنت واحد من 1,240 أتمّوا هالورد</p>
+        <p class="w-done-uni">من الجامعة الأردنية: 86</p>
+      </div>
+      <button type="button" class="w-cta">شارك على الستوري</button>
+      <a href="#back-journey" class="w-quiet-link">ارجع لرحلتك</a>
+    </div>
+  </div>
+
+  <!-- E: Ward not found / ended (Light & Dark) -->
+  <div class="row-390">
+    <div class="frame-390" data-theme="light">
+      <div class="w-calm-box">
+        <h1 class="w-title" style="position:static;width:auto;height:auto;">هالورد خلص</h1>
+        <p class="w-calm-text">في ورد جديد بستناك</p>
+      </div>
+      <a href="#new-ward" class="w-cta">روح للورد الجديد</a>
+    </div>
+
+    <div class="frame-390" data-theme="dark">
+      <div class="w-calm-box">
+        <h1 class="w-title" style="position:static;width:auto;height:auto;">هالورد خلص</h1>
+        <p class="w-calm-text">في ورد جديد بستناك</p>
+      </div>
+      <a href="#new-ward" class="w-cta">روح للورد الجديد</a>
+    </div>
+  </div>
 
   <script>
-    const toggleBtn = document.getElementById('toggle-sheet-btn');
-    const sheets = document.querySelectorAll('.js-sheet');
-    toggleBtn.addEventListener('click', () => {
-      sheets.forEach((s) => s.classList.toggle('is-open'));
-    });
-    document.querySelectorAll('.js-open-sheet').forEach((btn) => {
+    document.querySelectorAll('.js-open').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const frame = btn.closest('.phone-frame');
-        const sheet = frame?.querySelector('.js-sheet');
-        if (sheet) sheet.classList.add('is-open');
-      });
-    });
-    document.querySelectorAll('.js-close-sheet').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        btn.closest('.js-sheet')?.classList.remove('is-open');
+        btn.parentElement?.querySelector('.js-sheet')?.classList.toggle('is-open');
       });
     });
   </script>

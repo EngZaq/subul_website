@@ -5,22 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>بطاقة الستوري — سُبُل (1080×1920)</title>
   <style>
-    :root {
-      --ink: #133E6D;
-      --text: #1D2F45;
-      --muted: #52667C;
-      --paper: #F2F1EA;
-      --surface: #FFFFFF;
-      --line: #DFDDD0;
-      --sky: #89C6D1;
-      --sky-strong: #327480;
-      --growth: #1F7A4D;
-      --growth-soft: #E4F1E8;
-      --gold: #B8862B;
-      --gold-strong: #886320;
-      --gold-soft: #F7EDD8;
-    }
-
     @font-face {
       font-family: "Thmanyah";
       src: local("Thmanyah Sans"), local("IBM Plex Sans Arabic");
@@ -49,314 +33,345 @@
     body {
       margin: 0;
       padding: 24px;
-      background: #D8D5C8;
+      background: #0F1B2A;
+      color: #F2F1EA;
       font-family: "Thmanyah", "IBM Plex Sans Arabic", sans-serif;
     }
 
-    .grid-wrap {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 24px;
-      max-width: 1400px;
-      margin: 0 auto;
+    .board-note {
+      max-width: 1200px;
+      margin: 0 auto 24px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #9AA8B8;
     }
 
-    /* Visual scaling via CSS transform only while preserving exact 1080x1920 artboard */
-    .scale-box {
+    /* Scale wrappers for browser preview only; each artboard stays 1080x1920 */
+    .preview-slot {
+      position: relative;
+      display: inline-block;
       width: 270px;
       height: 480px;
+      margin: 0 20px 24px 0;
+      vertical-align: top;
       overflow: hidden;
     }
 
-    .artboard {
+    .card {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 1080px;
       height: 1920px;
       transform: scale(0.25);
-      transform-origin: top right;
-      position: relative;
+      transform-origin: top left;
       overflow: hidden;
     }
 
-    .artboard--paper {
-      background: #F2F1EA;
-      color: #1D2F45;
-    }
-
-    .artboard--navy {
+    .card--navy {
       background: #133E6D;
       color: #F2F1EA;
     }
 
-    /* Safe zone overlay reference: y=250 to y=1580 */
-    .safe-zone {
-      position: absolute;
-      left: 64px;
-      right: 64px;
-      top: 250px;
-      height: 1330px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      text-align: center;
-    }
-
-    .logo-slot {
-      width: 180px;
-      height: 64px;
-      border: 2px solid #DFDDD0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      color: #52667C;
-      background: #FFFFFF;
-    }
-
-    .artboard--navy .logo-slot {
-      background: #16263A;
-      border-color: #26384E;
-      color: #E8EEF5;
-    }
-
-    .card-ward-title {
-      margin: 0;
-      font-family: "Fouda Naskh", "Thmanyah", serif;
-      font-size: 72px;
-      line-height: 1.3;
-      color: #133E6D;
-    }
-
-    .artboard--navy .card-ward-title {
-      color: #F2F1EA;
-    }
-
-    .big-number {
-      margin: 0;
-      font-family: "Thmanyah", sans-serif;
-      font-size: 164px;
-      line-height: 1.15;
-      font-variant-numeric: tabular-nums;
-      color: #B8862B;
-    }
-
-    .artboard--navy .big-number {
-      color: #D9AE57;
-    }
-
-    .card-result {
-      margin: 0;
-      font-size: 40px;
-      line-height: 1.5;
+    .card--paper {
+      background: #F2F1EA;
       color: #1D2F45;
     }
 
-    .artboard--navy .card-result {
+    /* All text centered on x=540 */
+    .c-logo {
+      position: absolute;
+      left: 420px;
+      top: 280px;
+      width: 240px;
+      height: 80px;
+      line-height: 80px;
+      text-align: center;
+      font-size: 24px;
+      border: 2px solid #D9AE57;
+      background: #16263A;
       color: #F2F1EA;
     }
 
-    .card-uni {
-      margin: 8px 0 0;
-      font-size: 32px;
-      line-height: 1.5;
-      font-variant-numeric: tabular-nums;
-      color: #1F7A4D;
+    .card--paper .c-logo {
+      background: #FFFFFF;
+      color: #133E6D;
+      border-color: #886320;
     }
 
-    .artboard--navy .card-uni {
+    .c-date {
+      position: absolute;
+      left: 90px;
+      top: 392px;
+      width: 900px;
+      height: 48px;
+      line-height: 48px;
+      margin: 0;
+      text-align: center;
+      font-size: 32px;
+      font-variant-numeric: tabular-nums;
+      color: #9AA8B8;
+    }
+
+    .card--paper .c-date {
+      color: #52667C;
+    }
+
+    .c-title {
+      position: absolute;
+      left: 60px;
+      top: 460px;
+      width: 960px;
+      height: 120px;
+      margin: 0;
+      text-align: center;
+      font-family: "Fouda Naskh", "Thmanyah", serif;
+      font-size: 88px;
+      line-height: 1.3;
+      color: #F2F1EA;
+    }
+
+    .card--paper .c-title {
+      color: #133E6D;
+    }
+
+    .c-title--long {
+      font-size: 72px;
+    }
+
+    .c-art {
+      position: absolute;
+      left: 290px;
+      top: 620px;
+      width: 500px;
+      height: 400px;
+    }
+
+    .c-line1 {
+      position: absolute;
+      left: 90px;
+      top: 1050px;
+      width: 900px;
+      height: 60px;
+      line-height: 60px;
+      margin: 0;
+      text-align: center;
+      font-size: 48px;
+      color: #F2F1EA;
+    }
+
+    .card--paper .c-line1 {
+      color: #1D2F45;
+    }
+
+    .c-number {
+      position: absolute;
+      left: 90px;
+      top: 1110px;
+      width: 900px;
+      height: 200px;
+      line-height: 200px;
+      margin: 0;
+      text-align: center;
+      font-family: "Thmanyah", sans-serif;
+      font-size: 180px;
+      font-variant-numeric: tabular-nums;
+      color: #D9AE57;
+    }
+
+    .card--paper .c-number {
+      color: #886320;
+    }
+
+    .c-line2 {
+      position: absolute;
+      left: 90px;
+      top: 1320px;
+      width: 900px;
+      height: 60px;
+      line-height: 60px;
+      margin: 0;
+      text-align: center;
+      font-size: 48px;
+      color: #F2F1EA;
+    }
+
+    .card--paper .c-line2 {
+      color: #1D2F45;
+    }
+
+    .c-uni {
+      position: absolute;
+      left: 90px;
+      top: 1400px;
+      width: 900px;
+      height: 48px;
+      line-height: 48px;
+      margin: 0;
+      text-align: center;
+      font-size: 36px;
+      font-variant-numeric: tabular-nums;
       color: #4CB383;
     }
 
-    .card-date {
+    .card--paper .c-uni {
+      color: #1F7A4D;
+    }
+
+    .c-domain {
+      position: absolute;
+      left: 90px;
+      top: 1500px;
+      width: 900px;
+      height: 40px;
+      line-height: 40px;
       margin: 0;
+      text-align: center;
       font-size: 28px;
-      line-height: 1.5;
+      color: #9AA8B8;
+    }
+
+    .card--paper .c-domain {
       color: #52667C;
-    }
-
-    .artboard--navy .card-date {
-      color: #89C6D1;
-    }
-
-    .domain-tag {
-      margin: 0;
-      font-size: 24px;
-      line-height: 1.4;
-      color: #52667C;
-    }
-
-    .artboard--navy .domain-tag {
-      color: #DFDDD0;
-    }
-
-    /* Flat, solid, shadowless, blur-free SVG motif for later <canvas> port */
-    .motif-svg {
-      display: block;
-      width: 440px;
-      height: 220px;
     }
   </style>
 </head>
 <body>
-  <div class="grid-wrap">
-    <!-- 1. Recommended: شب + paper -->
-    <div class="scale-box" title="شب — ورق (موصى به)">
-      <div class="artboard artboard--paper">
-        <div class="safe-zone">
-          <div class="logo-slot">شعار سُبُل</div>
-          <div>
-            <h1 class="card-ward-title">ورد الصباح</h1>
-            <p class="big-number">1,240</p>
-            <p class="card-result">إنت واحد من <span style="font-variant-numeric:tabular-nums">1,240</span> أتمّوا هالورد</p>
-            <p class="card-uni">من الجامعة الأردنية: <span style="font-variant-numeric:tabular-nums">86</span></p>
-          </div>
-          <svg class="motif-svg" viewBox="0 0 440 220" aria-hidden="true">
-            <path fill="none" stroke="#89C6D1" stroke-width="8" stroke-linecap="round" d="M408 164 C350 110, 310 185, 250 150 C190 115, 150 90, 110 130" />
-            <circle cx="408" cy="164" r="10" fill="#133E6D" />
-            <path fill="none" stroke="#1F7A4D" stroke-width="8" stroke-linecap="round" d="M110 130 L110 56" />
-            <path fill="#1F7A4D" d="M110 96 C84 96, 68 80, 68 62 C90 62, 110 78, 110 96 Z" />
-            <path fill="#1F7A4D" d="M110 80 C136 80, 152 64, 152 46 C130 46, 110 62, 110 80 Z" />
-            <circle cx="110" cy="46" r="14" fill="#B8862B" />
-          </svg>
-          <div>
-            <p class="card-date">الأحد 20 كانون الأول</p>
-            <p class="domain-tag">subul.app</p>
-          </div>
-        </div>
-      </div>
-    </div>
+  <p class="board-note">البطاقات بأبعاد ١٠٨٠×١٩٢٠ ومصغّرة للعرض فقط. الخيار الموصى به هو «شب» على الخلفية الكحلية (#133E6D).</p>
 
-    <!-- 2. بنت + paper (without university line) -->
-    <div class="scale-box" title="بنت — ورق">
-      <div class="artboard artboard--paper">
-        <div class="safe-zone">
-          <div class="logo-slot">شعار سُبُل</div>
-          <div>
-            <h1 class="card-ward-title">ورد الصباح</h1>
-            <p class="big-number">1,240</p>
-            <p class="card-result">إنتِ وحدة من <span style="font-variant-numeric:tabular-nums">1,240</span> أتمّوا هالورد</p>
-          </div>
-          <svg class="motif-svg" viewBox="0 0 440 220" aria-hidden="true">
-            <path fill="none" stroke="#89C6D1" stroke-width="8" stroke-linecap="round" d="M408 164 C350 110, 310 185, 250 150 C190 115, 150 90, 110 130" />
-            <circle cx="408" cy="164" r="10" fill="#133E6D" />
-            <path fill="none" stroke="#1F7A4D" stroke-width="8" stroke-linecap="round" d="M110 130 L110 56" />
-            <path fill="#1F7A4D" d="M110 96 C84 96, 68 80, 68 62 C90 62, 110 78, 110 96 Z" />
-            <path fill="#1F7A4D" d="M110 80 C136 80, 152 64, 152 46 C130 46, 110 62, 110 80 Z" />
-            <circle cx="110" cy="46" r="14" fill="#B8862B" />
-          </svg>
-          <div>
-            <p class="card-date">الأحد 20 كانون الأول</p>
-            <p class="domain-tag">subul.app</p>
-          </div>
-        </div>
-      </div>
+  <!-- 1. Recommended: شب + navy + uni >= 10 -->
+  <div class="preview-slot" title="شب — كحلي (موصى به)">
+    <div class="card card--navy">
+      <div class="c-logo">شعار سُبُل</div>
+      <p class="c-date">الأحد 20 كانون الأول</p>
+      <h1 class="c-title">ورد الصباح</h1>
+      <svg class="c-art" viewBox="0 0 500 400" width="500" height="400" aria-hidden="true">
+        <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+        <path fill="#4CB383" d="M244 330 L254 330 L254 114 L244 114 Z" />
+        <path fill="#4CB383" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+        <path fill="#4CB383" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+        <path fill="#4CB383" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+        <path fill="#4CB383" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+        <circle cx="249" cy="96" r="24" fill="#D9AE57" />
+      </svg>
+      <p class="c-line1">إنت واحد من</p>
+      <p class="c-number">1,240</p>
+      <p class="c-line2">أتمّوا هالورد</p>
+      <p class="c-uni">من الجامعة الأردنية: 86</p>
+      <p class="c-domain">subul.app</p>
     </div>
+  </div>
 
-    <!-- 3. غير محدد + paper -->
-    <div class="scale-box" title="غير محدد — ورق">
-      <div class="artboard artboard--paper">
-        <div class="safe-zone">
-          <div class="logo-slot">شعار سُبُل</div>
-          <div>
-            <h1 class="card-ward-title">ورد الصباح</h1>
-            <p class="big-number">1,240</p>
-            <p class="card-result">معك <span style="font-variant-numeric:tabular-nums">1,240</span> أتمّوا هالورد</p>
-            <p class="card-uni">من الجامعة الأردنية: <span style="font-variant-numeric:tabular-nums">86</span></p>
-          </div>
-          <svg class="motif-svg" viewBox="0 0 440 220" aria-hidden="true">
-            <path fill="none" stroke="#89C6D1" stroke-width="8" stroke-linecap="round" d="M408 164 C350 110, 310 185, 250 150 C190 115, 150 90, 110 130" />
-            <circle cx="408" cy="164" r="10" fill="#133E6D" />
-            <path fill="none" stroke="#1F7A4D" stroke-width="8" stroke-linecap="round" d="M110 130 L110 56" />
-            <path fill="#1F7A4D" d="M110 96 C84 96, 68 80, 68 62 C90 62, 110 78, 110 96 Z" />
-            <path fill="#1F7A4D" d="M110 80 C136 80, 152 64, 152 46 C130 46, 110 62, 110 80 Z" />
-            <circle cx="110" cy="46" r="14" fill="#B8862B" />
-          </svg>
-          <div>
-            <p class="card-date">الأحد 20 كانون الأول</p>
-            <p class="domain-tag">subul.app</p>
-          </div>
-        </div>
-      </div>
+  <!-- 2. بنت + navy (no uni line < 10) -->
+  <div class="preview-slot" title="بنت — كحلي">
+    <div class="card card--navy">
+      <div class="c-logo">شعار سُبُل</div>
+      <p class="c-date">الأحد 20 كانون الأول</p>
+      <h1 class="c-title">ورد الصباح</h1>
+      <svg class="c-art" viewBox="0 0 500 400" width="500" height="400" aria-hidden="true">
+        <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+        <path fill="#4CB383" d="M244 330 L254 330 L254 114 L244 114 Z" />
+        <path fill="#4CB383" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+        <path fill="#4CB383" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+        <path fill="#4CB383" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+        <path fill="#4CB383" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+        <circle cx="249" cy="96" r="24" fill="#D9AE57" />
+      </svg>
+      <p class="c-line1">إنتِ وحدة من</p>
+      <p class="c-number">1,240</p>
+      <p class="c-line2">أتمّوا هالورد</p>
+      <p class="c-domain">subul.app</p>
     </div>
+  </div>
 
-    <!-- 4. شب + navy -->
-    <div class="scale-box" title="شب — كحلي">
-      <div class="artboard artboard--navy">
-        <div class="safe-zone">
-          <div class="logo-slot">شعار سُبُل</div>
-          <div>
-            <h1 class="card-ward-title">ورد الصباح</h1>
-            <p class="big-number">1,240</p>
-            <p class="card-result">إنت واحد من <span style="font-variant-numeric:tabular-nums">1,240</span> أتمّوا هالورد</p>
-            <p class="card-uni">من الجامعة الأردنية: <span style="font-variant-numeric:tabular-nums">86</span></p>
-          </div>
-          <svg class="motif-svg" viewBox="0 0 440 220" aria-hidden="true">
-            <path fill="none" stroke="#89C6D1" stroke-width="8" stroke-linecap="round" d="M408 164 C350 110, 310 185, 250 150 C190 115, 150 90, 110 130" />
-            <circle cx="408" cy="164" r="10" fill="#F2F1EA" />
-            <path fill="none" stroke="#4CB383" stroke-width="8" stroke-linecap="round" d="M110 130 L110 56" />
-            <path fill="#4CB383" d="M110 96 C84 96, 68 80, 68 62 C90 62, 110 78, 110 96 Z" />
-            <path fill="#4CB383" d="M110 80 C136 80, 152 64, 152 46 C130 46, 110 62, 110 80 Z" />
-            <circle cx="110" cy="46" r="14" fill="#D9AE57" />
-          </svg>
-          <div>
-            <p class="card-date">الأحد 20 كانون الأول</p>
-            <p class="domain-tag">subul.app</p>
-          </div>
-        </div>
-      </div>
+  <!-- 3. غير محدد + navy + uni >= 10 -->
+  <div class="preview-slot" title="غير محدد — كحلي">
+    <div class="card card--navy">
+      <div class="c-logo">شعار سُبُل</div>
+      <p class="c-date">الأحد 20 كانون الأول</p>
+      <h1 class="c-title">ورد الصباح</h1>
+      <svg class="c-art" viewBox="0 0 500 400" width="500" height="400" aria-hidden="true">
+        <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+        <path fill="#4CB383" d="M244 330 L254 330 L254 114 L244 114 Z" />
+        <path fill="#4CB383" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+        <path fill="#4CB383" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+        <path fill="#4CB383" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+        <path fill="#4CB383" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+        <circle cx="249" cy="96" r="24" fill="#D9AE57" />
+      </svg>
+      <p class="c-line1">معك</p>
+      <p class="c-number">1,240</p>
+      <p class="c-line2">أتمّوا هالورد</p>
+      <p class="c-uni">من الجامعة الأردنية: 86</p>
+      <p class="c-domain">subul.app</p>
     </div>
+  </div>
 
-    <!-- 5. بنت + navy -->
-    <div class="scale-box" title="بنت — كحلي">
-      <div class="artboard artboard--navy">
-        <div class="safe-zone">
-          <div class="logo-slot">شعار سُبُل</div>
-          <div>
-            <h1 class="card-ward-title">ورد الصباح</h1>
-            <p class="big-number">1,240</p>
-            <p class="card-result">إنتِ وحدة من <span style="font-variant-numeric:tabular-nums">1,240</span> أتمّوا هالورد</p>
-          </div>
-          <svg class="motif-svg" viewBox="0 0 440 220" aria-hidden="true">
-            <path fill="none" stroke="#89C6D1" stroke-width="8" stroke-linecap="round" d="M408 164 C350 110, 310 185, 250 150 C190 115, 150 90, 110 130" />
-            <circle cx="408" cy="164" r="10" fill="#F2F1EA" />
-            <path fill="none" stroke="#4CB383" stroke-width="8" stroke-linecap="round" d="M110 130 L110 56" />
-            <path fill="#4CB383" d="M110 96 C84 96, 68 80, 68 62 C90 62, 110 78, 110 96 Z" />
-            <path fill="#4CB383" d="M110 80 C136 80, 152 64, 152 46 C130 46, 110 62, 110 80 Z" />
-            <circle cx="110" cy="46" r="14" fill="#D9AE57" />
-          </svg>
-          <div>
-            <p class="card-date">الأحد 20 كانون الأول</p>
-            <p class="domain-tag">subul.app</p>
-          </div>
-        </div>
-      </div>
+  <!-- 4. شب + paper + uni >= 10 -->
+  <div class="preview-slot" title="شب — ورق">
+    <div class="card card--paper">
+      <div class="c-logo">شعار سُبُل</div>
+      <p class="c-date">الأحد 20 كانون الأول</p>
+      <h1 class="c-title">ورد الصباح</h1>
+      <svg class="c-art" viewBox="0 0 500 400" width="500" height="400" aria-hidden="true">
+        <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+        <path fill="#1F7A4D" d="M244 330 L254 330 L254 114 L244 114 Z" />
+        <path fill="#1F7A4D" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+        <path fill="#1F7A4D" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+        <path fill="#1F7A4D" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+        <path fill="#1F7A4D" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+        <circle cx="249" cy="96" r="24" fill="#886320" />
+      </svg>
+      <p class="c-line1">إنت واحد من</p>
+      <p class="c-number">1,240</p>
+      <p class="c-line2">أتمّوا هالورد</p>
+      <p class="c-uni">من الجامعة الأردنية: 86</p>
+      <p class="c-domain">subul.app</p>
     </div>
+  </div>
 
-    <!-- 6. غير محدد + navy -->
-    <div class="scale-box" title="غير محدد — كحلي">
-      <div class="artboard artboard--navy">
-        <div class="safe-zone">
-          <div class="logo-slot">شعار سُبُل</div>
-          <div>
-            <h1 class="card-ward-title">ورد الصباح</h1>
-            <p class="big-number">1,240</p>
-            <p class="card-result">معك <span style="font-variant-numeric:tabular-nums">1,240</span> أتمّوا هالورد</p>
-            <p class="card-uni">من الجامعة الأردنية: <span style="font-variant-numeric:tabular-nums">86</span></p>
-          </div>
-          <svg class="motif-svg" viewBox="0 0 440 220" aria-hidden="true">
-            <path fill="none" stroke="#89C6D1" stroke-width="8" stroke-linecap="round" d="M408 164 C350 110, 310 185, 250 150 C190 115, 150 90, 110 130" />
-            <circle cx="408" cy="164" r="10" fill="#F2F1EA" />
-            <path fill="none" stroke="#4CB383" stroke-width="8" stroke-linecap="round" d="M110 130 L110 56" />
-            <path fill="#4CB383" d="M110 96 C84 96, 68 80, 68 62 C90 62, 110 78, 110 96 Z" />
-            <path fill="#4CB383" d="M110 80 C136 80, 152 64, 152 46 C130 46, 110 62, 110 80 Z" />
-            <circle cx="110" cy="46" r="14" fill="#D9AE57" />
-          </svg>
-          <div>
-            <p class="card-date">الأحد 20 كانون الأول</p>
-            <p class="domain-tag">subul.app</p>
-          </div>
-        </div>
-      </div>
+  <!-- 5. بنت + paper -->
+  <div class="preview-slot" title="بنت — ورق">
+    <div class="card card--paper">
+      <div class="c-logo">شعار سُبُل</div>
+      <p class="c-date">الأحد 20 كانون الأول</p>
+      <h1 class="c-title">ورد الصباح</h1>
+      <svg class="c-art" viewBox="0 0 500 400" width="500" height="400" aria-hidden="true">
+        <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+        <path fill="#1F7A4D" d="M244 330 L254 330 L254 114 L244 114 Z" />
+        <path fill="#1F7A4D" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+        <path fill="#1F7A4D" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+        <path fill="#1F7A4D" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+        <path fill="#1F7A4D" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+        <circle cx="249" cy="96" r="24" fill="#886320" />
+      </svg>
+      <p class="c-line1">إنتِ وحدة من</p>
+      <p class="c-number">1,240</p>
+      <p class="c-line2">أتمّوا هالورد</p>
+      <p class="c-domain">subul.app</p>
+    </div>
+  </div>
+
+  <!-- 6. غير محدد + paper + uni >= 10 -->
+  <div class="preview-slot" title="غير محدد — ورق">
+    <div class="card card--paper">
+      <div class="c-logo">شعار سُبُل</div>
+      <p class="c-date">الأحد 20 كانون الأول</p>
+      <h1 class="c-title">ورد الصباح</h1>
+      <svg class="c-art" viewBox="0 0 500 400" width="500" height="400" aria-hidden="true">
+        <path fill="#89C6D1" d="M476 286 C420 278, 376 294, 336 312 C304 326, 276 332, 248 318 C278 346, 314 340, 348 324 C386 306, 424 294, 476 298 Z" />
+        <path fill="#1F7A4D" d="M244 330 L254 330 L254 114 L244 114 Z" />
+        <path fill="#1F7A4D" d="M244 276 C198 276, 168 250, 168 220 C206 220, 244 244, 244 276 Z" />
+        <path fill="#1F7A4D" d="M254 244 C300 244, 330 218, 330 188 C292 188, 254 212, 254 244 Z" />
+        <path fill="#1F7A4D" d="M244 202 C204 202, 180 180, 180 156 C212 156, 244 176, 244 202 Z" />
+        <path fill="#1F7A4D" d="M254 172 C294 172, 318 150, 318 126 C286 126, 254 146, 254 172 Z" />
+        <circle cx="249" cy="96" r="24" fill="#886320" />
+      </svg>
+      <p class="c-line1">معك</p>
+      <p class="c-number">1,240</p>
+      <p class="c-line2">أتمّوا هالورد</p>
+      <p class="c-uni">من الجامعة الأردنية: 86</p>
+      <p class="c-domain">subul.app</p>
     </div>
   </div>
 </body>
