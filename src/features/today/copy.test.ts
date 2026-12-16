@@ -19,5 +19,6 @@ describe('Today copy', () => {
     expect(stageLabel('fruiting')).toBe('نبتة مثمرة')
     expect(milestoneCopy(7)).toContain('سبعة أيام')
     expect(milestoneCopy(8)).toBeNull()
+    expect(milestoneCopy(7, 'female')).toContain('تذكّري')
   })
 })

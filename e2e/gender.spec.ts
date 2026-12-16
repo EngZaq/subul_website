@@ -165,6 +165,9 @@ test.describe('monthly screens', () => {
     await page.clock.setFixedTime(new Date('2027-02-10T12:00:00+03:00')) // Ramadan
     await page.reload()
     await pastStumble(page)
+    // "What changed in you" is asked from Ramadan on.
+    await open('حديقتي وتقدّمي', 'حديقتك وتقدّمك')
+    await back()
     await open('وضع رمضان', 'رمضان')
 
     const found = seen.flatMap(({ where, text }) => masculineWords(text).map((w) => `${where}: ${w}`))

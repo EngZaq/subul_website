@@ -104,14 +104,16 @@ test('the garden opens and private before-after answers save', async ({ page }) 
 
   await page.getByRole('button', { name: 'حديقتي وتقدّمي' }).click()
   await expect(page.getByRole('heading', { name: 'حديقتك وتقدّمك' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'آخر 90 يوم' })).toBeVisible()
+  // A new participant's map starts the day they joined.
+  await expect(page.getByRole('heading', { name: 'أيامك بالرحلة' })).toBeVisible()
 
+  // Before Ramadan only the "before" question is asked.
   const textareas = page.getByRole('textbox')
+  await expect(textareas).toHaveCount(1)
   await textareas.nth(0).fill('أريد أن أكون أدوم')
-  await textareas.nth(1).fill('صار التزامي أهدى وأثبتي')
   await page.getByRole('button', { name: 'احفظ الإجابات' }).click()
 
-  await expect(page.getByText('إجابتك محفوظة لك وحدك.')).toBeVisible()
+  await expect(page.getByText('انحفظت. إجابتك محفوظة لك وحدك.')).toBeVisible()
   await page.getByRole('button', { name: 'رجوع لليوم' }).click()
   await expect(page).toHaveURL(/\/today$/)
 })

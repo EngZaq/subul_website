@@ -21,9 +21,10 @@ export function stageLabel(stage: 'seed' | 'sprout' | 'sapling' | 'tree' | 'frui
   return 'شجرة'
 }
 
-export function milestoneCopy(run: number): string | null {
-  if (run === 7) return 'سبعة أيام استمرارية. تذكّر المكافأة اللي وعدت حالك فيها.'
+export function milestoneCopy(run: number, gender: 'male' | 'female' = 'male'): string | null {
+  const f = gender === 'female'
+  if (run === 7) return f ? 'سبعة أيام استمرارية. تذكّري المكافأة اللي وعدتي حالك فيها.' : 'سبعة أيام استمرارية. تذكّر المكافأة اللي وعدت حالك فيها.'
   if (run === 21) return 'واحد وعشرين يومًا من البناء. يومك بهالعادة هو أهم شيء.'
-  if (run === 40) return 'أربعون يومًا من الاستمرار. تسلّم على هالخطوة اللي بنيتها.'
+  if (run === 40) return f ? 'أربعون يومًا من الاستمرار. تسلمي على هالخطوة اللي بنيتيها.' : 'أربعون يومًا من الاستمرار. تسلّم على هالخطوة اللي بنيتها.'
   return null
 }

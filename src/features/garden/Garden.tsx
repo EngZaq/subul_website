@@ -1,7 +1,7 @@
 import { ArrowRight, Check, RefreshCw } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
+import { StagePlant } from '@/components/stage-plant'
 import { Button } from '@/components/ui/button'
 import { milestoneCopy, stageLabel } from '@/features/today/copy'
 import {
@@ -13,10 +13,9 @@ import {
   type Profile,
 } from '@/lib/data'
 import { g } from '@/lib/gender'
+import { cn } from '@/lib/utils'
 import { addDays, localDay } from '@/lib/time'
-import { gardenStage, keptStats, milestoneReached, monthOf, type Stage } from '@/lib/journey'
-
-const EASE = [0.2, 0.8, 0.2, 1] as const
+import { daysBetween, gardenStage, keptStats, milestoneReached, monthOf } from '@/lib/journey'
 
 export function Garden({
   userId,
@@ -33,7 +32,10 @@ export function Garden({
 }) {
   const gender = profile.gender
   const today = localDay(profile.timezone)
-  const from = addDays(today, -89)
+  // The map starts the day they joined (at most 90 days back): no "incomplete" days from before.
+  const joined = habits.map((habit) => habit.startedOn).sort()[0] ?? today
+  const shown = Math.min(90, Math.max(1, daysBetween(joined, today) + 1))
+  const from = addDays(today, -(shown - 1))
   const [keptDays, setKeptDays] = useState<string[]>([])
   const [before, setBefore] = useState('')
   const [after, setAfter] = useState('')
@@ -42,6 +44,8 @@ export function Garden({
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [saveError, setSaveError] = useState('')
+  const [justSaved, setJustSaved] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -74,19 +78,25 @@ export function Garden({
 
   const stats = useMemo(() => keptStats(keptDays, today), [keptDays, today])
   const month = monthOf(today)
-  const milestone = milestoneReached(stats.run) ? milestoneCopy(stats.run) : null
+  const milestone = milestoneReached(stats.run) ? milestoneCopy(stats.run, gender) : null
+  // Progressive reveal: "what changed in you" is asked from Ramadan on, or once answered.
+  const askAfter = month === 'ramadan' || month === 'shawwal' || month === 'after' || Boolean(afterSaved)
+  const ORDER = ['seed', 'sprout', 'sapling', 'tree', 'fruiting'] as const
+  const tallest = ORDER[Math.max(0, ...habits.map((habit) => ORDER.indexOf(gardenStage(habit.level, month))))]
   const keptSet = useMemo(() => new Set(keptDays), [keptDays])
 
   async function saveAnswers() {
     setSaving(true)
-    setError('')
+    setSaveError('')
+    setJustSaved(false)
     try {
       if (before.trim()) await saveReflectionAnswer(userId, 'before', before)
       if (after.trim()) await saveReflectionAnswer(userId, 'after', after)
       setBeforeSaved(before.trim() || null)
       setAfterSaved(after.trim() || null)
+      setJustSaved(true)
     } catch {
-      setError(`ما تمّ حفظ الإجابات. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
+      setSaveError(`ما تمّ حفظ الإجابات. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
     } finally {
       setSaving(false)
     }
@@ -116,12 +126,13 @@ export function Garden({
 
         {loading ? (
           <div aria-busy="true" aria-label="عم نحمّل حديقتك" className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-card bg-surface" />)}
+            <div className="h-44 animate-pulse rounded-card bg-growth-soft" />
+            <div className="h-28 animate-pulse rounded-card bg-surface" />
           </div>
-        ) : (
+        ) : error ? null : (
           <>
             {milestone && (
-              <section className="rounded-card border border-gold-soft bg-gold-soft p-4" aria-label="إنجاز">
+              <section className="rounded-card bg-gold-soft p-4" aria-label="إنجاز">
                 <p className="text-base text-gold-strong">{milestone}</p>
                 {profile.reward_text && (
                   <p className="mt-2 text-sm text-gold-strong">مكافأتك: {profile.reward_text}</p>
@@ -131,43 +142,46 @@ export function Garden({
 
             <section aria-labelledby="plants-title" className="flex flex-col gap-3">
               <h2 id="plants-title" className="text-title text-ink">نباتاتك</h2>
-              <div className="grid grid-cols-2 gap-3">
+              {/* One bed: every habit grows side by side on the same soil. */}
+              <ul className="flex flex-wrap items-end gap-x-2 gap-y-5 rounded-card bg-growth-soft px-3 pt-5 pb-4">
                 {habits.map((habit) => {
                   const item = catalog.find((entry) => entry.id === habit.habitId)
                   if (!item) return null
                   const stage = gardenStage(habit.level, month)
                   return (
-                    <article key={habit.habitId} className="flex min-h-44 flex-col items-center justify-between rounded-card border border-line bg-surface p-3 text-center">
-                      <Plant stage={stage} />
-                      <div>
-                        <h3 className="text-base text-text">{item.name}</h3>
-                        <p className="text-sm text-muted">{stageLabel(stage)}</p>
-                      </div>
-                    </article>
+                    <li key={habit.habitId} className="flex w-[calc((100%-1rem)/3)] flex-col items-start gap-1">
+                      <StagePlant stage={stage} tallest={tallest} className="max-w-28" />
+                      <h3 className="text-base text-text">{item.name}</h3>
+                      <p className="text-sm text-muted">{stageLabel(stage)}</p>
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             </section>
 
-            <section aria-labelledby="map-title" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+            <section aria-labelledby="map-title" className="flex flex-col gap-3">
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <h2 id="map-title" className="text-title text-ink">آخر 90 يوم</h2>
+                  <h2 id="map-title" className="text-title text-ink">{shown < 90 ? 'أيامك بالرحلة' : 'آخر 90 يوم'}</h2>
                   <p className="text-sm text-muted">
-                    <span className="num">{stats.totalKept}</span> يوم محفوظ · سلسلة <span className="num">{stats.run}</span> يوم
+                    <span className="num">{stats.totalKept}</span> يوم محفوظ
+                    {stats.run >= 7 && <> · <span className="num">{stats.run}</span> يوم ورا بعض</>}
                   </p>
                 </div>
                 {milestoneReached(stats.run) && <Check aria-label="إنجاز مكتمل" className="size-5 text-gold-strong" />}
               </div>
-              <div className="grid grid-cols-10 gap-1.5" role="img" aria-label={`${stats.totalKept} يومًا محفوظًا من آخر 90 يومًا`}>
-                {Array.from({ length: 90 }, (_, index) => {
-                  const day = addDays(today, -(89 - index))
+              <div className="grid grid-cols-10 gap-1.5" role="img" aria-label={`${stats.totalKept} يومًا محفوظًا من ${shown} يومًا`}>
+                {Array.from({ length: shown }, (_, index) => {
+                  const day = addDays(today, -(shown - 1 - index))
                   const kept = keptSet.has(day)
                   return (
                     <span
                       key={day}
-                      className={kept ? 'aspect-square rounded-pill bg-growth' : 'aspect-square rounded-pill border border-dashed border-line'}
-                      aria-label={kept ? `${day}: محفوظ` : `${day}: غير مكتمل`}
+                      className={cn(
+                        'aspect-square rounded-pill',
+                        kept ? 'bg-growth' : 'border border-dashed border-muted/60',
+                        day === today && 'ring-2 ring-ink ring-offset-2 ring-offset-paper',
+                      )}
                     />
                   )
                 })}
@@ -175,66 +189,41 @@ export function Garden({
               <p className="text-xs text-muted">كل نقطة بتعني يومًا، مو ترتيب ولا مقارنة.</p>
             </section>
 
-            <section aria-labelledby="answers-title" className="flex flex-col gap-4">
+            <section aria-labelledby="answers-title" className="flex flex-col gap-4 border-t border-line pt-6">
               <h2 id="answers-title" className="text-title text-ink">قبل وبعد الرحلة</h2>
               <label className="flex flex-col gap-2 text-sm text-muted">
                 شو كنت بدك يتغيّر قبل هالرحلة؟
                 <textarea
                   value={before}
-                  onChange={(event) => setBefore(event.target.value)}
+                  onChange={(event) => { setBefore(event.target.value); setJustSaved(false) }}
                   maxLength={4000}
-                  className="min-h-28 resize-y rounded-input border border-line bg-surface px-3 py-3 text-base text-text outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
+                  className="min-h-28 resize-y rounded-input border border-muted/70 bg-surface px-3 py-3 text-base text-text outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
                 />
               </label>
-              <label className="flex flex-col gap-2 text-sm text-muted">
-                وشو اللي {g(gender, 'بتشوفه', 'بتشوفيه')} تغيّر فيك؟
-                <textarea
-                  value={after}
-                  onChange={(event) => setAfter(event.target.value)}
-                  maxLength={4000}
-                  className="min-h-28 resize-y rounded-input border border-line bg-surface px-3 py-3 text-base text-text outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
-                />
-              </label>
-              {(beforeSaved || afterSaved) && (
-                <p className="text-sm text-muted" role="status">إجابتك محفوظة لك وحدك.</p>
+              {askAfter && (
+                <label className="flex flex-col gap-2 text-sm text-muted">
+                  وشو اللي {g(gender, 'بتشوفه', 'بتشوفيه')} تغيّر فيك؟
+                  <textarea
+                    value={after}
+                    onChange={(event) => { setAfter(event.target.value); setJustSaved(false) }}
+                    maxLength={4000}
+                    className="min-h-28 resize-y rounded-input border border-muted/70 bg-surface px-3 py-3 text-base text-text outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
+                  />
+                </label>
               )}
-              <Button type="button" size="lg" onClick={() => void saveAnswers()} disabled={saving}>
+              {saveError ? (
+                <ErrorNote>{saveError}</ErrorNote>
+              ) : (justSaved || beforeSaved || afterSaved) && (
+                <p className="text-sm text-muted" role="status">{justSaved ? 'انحفظت. ' : ''}إجابتك محفوظة لك وحدك.</p>
+              )}
+              <Button type="button" variant="outline" size="lg" onClick={() => void saveAnswers()} disabled={saving}>
                 <Check aria-hidden />
-                {saving ? 'عم نحفظ...' : g(gender, 'احفظ الإجابات', 'احفظي الإجابات')}
+                {saving ? 'عم نحفظ...' : saveError ? `${g(gender, 'جرّب', 'جرّبي')} كمان مرة` : g(gender, 'احفظ الإجابات', 'احفظي الإجابات')}
               </Button>
             </section>
           </>
         )}
       </div>
     </Screen>
-  )
-}
-
-function Plant({ stage }: { stage: Stage }) {
-  const reduce = useReducedMotion()
-  const fruit = stage === 'fruiting'
-  const size = stage === 'seed' ? 0.72 : stage === 'sprout' ? 0.82 : stage === 'sapling' ? 0.92 : 1
-  return (
-    <svg viewBox="0 0 120 120" className="size-24" aria-label={stageLabel(stage)} role="img">
-      <ellipse cx="60" cy="106" rx="38" ry="6" fill="var(--line)" opacity="0.7" />
-      <path d="M60 104V44" fill="none" stroke="var(--growth)" strokeWidth="5" strokeLinecap="round" />
-      {stage !== 'seed' && (
-        <>
-          <motion.path d="M60 78C42 76 32 64 34 54C48 52 60 62 60 78Z" fill="var(--growth)" opacity="0.72"
-            initial={reduce ? false : { scale: 0 }} animate={{ scale: size }} transition={{ duration: 0.25, ease: EASE }}
-            style={{ transformOrigin: '60px 78px' }} />
-          <motion.path d="M60 62C78 60 88 48 86 38C72 36 60 46 60 62Z" fill="var(--growth)"
-            initial={reduce ? false : { scale: 0 }} animate={{ scale: size }} transition={{ duration: 0.25, ease: EASE }}
-            style={{ transformOrigin: '60px 62px' }} />
-        </>
-      )}
-      {fruit && (
-        <>
-          <circle cx="42" cy="48" r="7" fill="var(--gold)" />
-          <circle cx="78" cy="34" r="7" fill="var(--gold)" />
-        </>
-      )}
-      {stage === 'seed' && <ellipse cx="60" cy="78" rx="9" ry="12" fill="var(--muted)" opacity="0.55" />}
-    </svg>
   )
 }
