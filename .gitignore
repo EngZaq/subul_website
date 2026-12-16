@@ -11,3 +11,6 @@ test-results/
 .wrangler/
 dev-dist/
 fonts-incoming/
+
+# Local source files, never committed
+data-incoming/

@@ -67,7 +67,7 @@ docs/                    PRODUCT.md (what), BUILD_PLAN.md (order), SETUP.md (acc
 - **Prayer times:** `adhan` with Jordan Awqaf parameters: `CalculationMethod.Other()`, `fajrAngle = 18`, `ishaAngle = 18`, `madhab = Shafi`.
   Check a full week against the official Awqaf timetable for Amman before launch; add per-prayer minute `adjustments` if they differ.
   Outside Jordan, use the device location with Muslim World League.
-- **Quran text:** Tanzil Uthmani text, verbatim (never altered), with a visible credit and link to tanzil.net (Tanzil terms).
+- **Quran text:** No full Quran in the app. Quran text, if shown, is Surah Al-Kahf only, verbatim from the official Tanzil file, pending reviewer approval.
 - **Adhkar:** compiled by the team directly from hadith sources and approved by the reviewer; do not copy a published book's compilation.
 
 ## Content rules
