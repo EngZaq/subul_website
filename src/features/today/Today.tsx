@@ -1,6 +1,6 @@
 import { ArrowRight, Check, Clock, CloudOff, Minus, Moon, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Screen } from '@/components/screen'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
@@ -14,8 +14,8 @@ import { g } from '@/lib/gender'
 import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
-import { Review } from '@/features/review/Review'
-import { Garden } from '@/features/garden/Garden'
+const Review = lazy(() => import('@/features/review/Review').then((module) => ({ default: module.Review })))
+const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({ default: module.Garden })))
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
 const tap = () => navigator.vibrate?.(10)
@@ -66,22 +66,28 @@ export function Today({
 
   if (reviewing) {
     return (
-      <Review
-        userId={userId}
-        timezone={tz}
-        habits={habits}
-        catalog={catalog}
-        onBack={() => setReviewing(false)}
-        onChanged={() => {
-          setReviewing(false)
-          onChanged()
-        }}
-      />
+      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل المراجعة" className="flex-1" /></Screen>}>
+        <Review
+          userId={userId}
+          timezone={tz}
+          habits={habits}
+          catalog={catalog}
+          onBack={() => setReviewing(false)}
+          onChanged={() => {
+            setReviewing(false)
+            onChanged()
+          }}
+        />
+      </Suspense>
     )
   }
 
   if (garden) {
-    return <Garden userId={userId} profile={profile} habits={habits} catalog={catalog} onBack={() => setGarden(false)} />
+    return (
+      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل حديقتك" className="flex-1" /></Screen>}>
+        <Garden userId={userId} profile={profile} habits={habits} catalog={catalog} onBack={() => setGarden(false)} />
+      </Suspense>
+    )
   }
 
   return (

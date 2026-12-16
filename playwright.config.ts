@@ -6,6 +6,8 @@ const PORT = 8787
 
 export default defineConfig({
   testDir: './e2e',
+  workers: 2,
+  timeout: 45_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',

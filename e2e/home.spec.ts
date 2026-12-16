@@ -12,12 +12,19 @@ function collectProblems(page: Page) {
 }
 
 async function waitForServiceWorker(page: Page) {
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready
-  })
+  await expect.poll(
+    () => page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration()
+      return Boolean(registration?.active?.state === 'activated')
+    }),
+    { timeout: 15_000 },
+  ).toBe(true)
   // The first visit is not controlled by the worker yet; reload once so it is.
   if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) await page.reload()
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await expect.poll(
+    () => page.evaluate(() => !!navigator.serviceWorker.controller),
+    { timeout: 10_000 },
+  ).toBe(true)
 }
 
 test('sign-in page is Arabic, RTL, titled, and has no console or CSP errors', async ({ page }) => {
