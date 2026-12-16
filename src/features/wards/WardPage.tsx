@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { navigate, PATHS } from '@/app/router'
 import { SeedLoader } from '@/components/motion'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -14,6 +14,7 @@ import {
   type WardStats,
 } from '@/lib/data'
 import { localDay } from '@/lib/time'
+import { drawStoryCard, type StoryCardData, type StoryGender } from '@/lib/storyCard'
 import { clearPendingWard, pendingWardSlug, rememberPendingWard } from './pending-ward'
 import { JORDANIAN_UNIVERSITIES } from './universities'
 
@@ -36,14 +37,35 @@ function wardDateLabels(day: string) {
   }
 }
 
+async function createStoryCardBlob(data: StoryCardData): Promise<Blob> {
+  await Promise.all([
+    document.fonts.load('88px "Fouda Naskh"', data.title),
+    document.fonts.load('180px "Thmanyah"', '0123456789,'),
+  ])
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = 1920
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D context is unavailable')
+  drawStoryCard(ctx, data)
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(new Error('Story card PNG encoding failed'))
+    }, 'image/png')
+  })
+}
+
 export function WardPage({
   slug,
   userId,
   authLoading,
+  gender,
 }: {
   slug: string
   userId: string | null
   authLoading: boolean
+  gender: StoryGender
 }) {
   const [ward, setWard] = useState<Ward | null>(null)
   const [context, setContext] = useState<MyWardContext | null>(null)
@@ -55,6 +77,9 @@ export function WardPage({
   const [university, setUniversity] = useState('')
   const [otherUniversity, setOtherUniversity] = useState('')
   const [error, setError] = useState('')
+  const [storyCardError, setStoryCardError] = useState<{ key: string; message: string } | null>(null)
+  const [preparedStory, setPreparedStory] = useState<{ key: string; blob: Blob } | null>(null)
+  const [sharingStory, setSharingStory] = useState(false)
   const isToday = ward?.ward_date === localDay('Asia/Amman')
   const completionLock = useRef(false)
 
@@ -122,6 +147,75 @@ export function WardPage({
       alive = false
     }
   }, [slug, userId, loadAttempt])
+
+  const storyCardData = useMemo<StoryCardData | null>(() => {
+    if (!ward || !context?.completed || !stats) return null
+    const universityCount = context.university
+      ? stats.universities.find((entry) => entry.university === context.university && entry.count >= 10)
+      : undefined
+    return {
+      title: ward.title,
+      count: stats.total,
+      gender,
+      date: ward.ward_date,
+      ...(universityCount
+        ? { university: { name: universityCount.university, count: universityCount.count } }
+        : {}),
+    }
+  }, [context, gender, stats, ward])
+  const storyCardKey = useMemo(
+    () => storyCardData ? JSON.stringify(storyCardData) : '',
+    [storyCardData],
+  )
+  const storyBlob = preparedStory?.key === storyCardKey ? preparedStory.blob : null
+  const currentStoryError = storyCardError?.key === storyCardKey ? storyCardError.message : ''
+
+  useEffect(() => {
+    if (!storyCardData) return
+    let alive = true
+    void createStoryCardBlob(storyCardData).then(
+      (blob) => {
+        if (alive) setPreparedStory({ key: storyCardKey, blob })
+      },
+      () => {
+        if (alive) setStoryCardError({
+          key: storyCardKey,
+          message: 'ما قدرنا نجهز الصورة. حدّث الصفحة وحاول مرة ثانية.',
+        })
+      },
+    )
+    return () => {
+      alive = false
+    }
+  }, [storyCardData, storyCardKey])
+
+  async function shareStoryCard() {
+    if (!storyBlob || sharingStory) return
+    const file = new File([storyBlob], 'subul-ward.png', { type: 'image/png' })
+    const files = [file]
+    setSharingStory(true)
+    try {
+      if (navigator.canShare?.({ files }) && typeof navigator.share === 'function') {
+        await navigator.share({ files })
+      } else {
+        const url = URL.createObjectURL(storyBlob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = 'subul-ward.png'
+        anchor.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      }
+    } catch (reason) {
+      if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+        setStoryCardError({
+          key: storyCardKey,
+          message: 'ما قدرنا نشارك الصورة. جرّب مرة ثانية.',
+        })
+      }
+    } finally {
+      setSharingStory(false)
+    }
+  }
 
   async function saveCompletion(value: string | null) {
     if (!ward || !userId || context?.completed || completionLock.current) return
@@ -335,6 +429,18 @@ export function WardPage({
               </ul>
             )}
           </section>
+        )}
+
+        {context?.completed && stats && (
+          <div className="flex flex-col gap-2">
+            <Button type="button" size="lg" onClick={() => void shareStoryCard()} disabled={!storyBlob || sharingStory}>
+              شارك على الستوري
+            </Button>
+            {!storyBlob && !currentStoryError && (
+              <p role="status" className="text-center text-sm text-muted">عم نجهز صورة الستوري...</p>
+            )}
+            {currentStoryError && <ErrorNote>{currentStoryError}</ErrorNote>}
+          </div>
         )}
 
         {dayEnded && stats && (

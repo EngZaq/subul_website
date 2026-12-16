@@ -143,7 +143,13 @@ export function App() {
   if (wardSlug) {
     return (
       <Suspense fallback={<Splash stage="account" />}>
-        <WardPage key={`${wardSlug}:${userId ?? 'visitor'}`} slug={wardSlug} userId={userId} authLoading={session.status === 'loading'} />
+        <WardPage
+          key={`${wardSlug}:${userId ?? 'visitor'}`}
+          slug={wardSlug}
+          userId={userId}
+          authLoading={session.status === 'loading'}
+          gender={current?.profile?.gender ?? null}
+        />
       </Suspense>
     )
   }
