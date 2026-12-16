@@ -24,8 +24,13 @@ test('the week card shows the station, and «عملته» is saved for that week
   const done = card.getByRole('button', { name: 'عملته' })
   await expect(done).toHaveAttribute('aria-pressed', 'false')
   const saved = page.waitForResponse((r) => r.url().includes('/curriculum_done') && r.request().method() === 'POST')
+  // Gold only once achieved: the strip is neutral until «عملته».
+  const strip = card.locator('[data-done]')
+  await expect(strip).toHaveAttribute('data-done', 'false')
+  await expect(strip).not.toHaveClass(/bg-gold-soft/)
   await done.click()
   expect((await saved).ok()).toBe(true)
+  await expect(strip).toHaveClass(/bg-gold-soft/)
 
   // Prove it is on the server: forget the device copy and reload.
   await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('keyval-store'); q.onsuccess = q.onerror = q.onblocked = () => r(null) }))

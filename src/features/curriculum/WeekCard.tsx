@@ -41,7 +41,9 @@ export function WeekCard({ userId, today, gender }: { userId: string; today: str
         </p>
       </header>
 
-      <div className="flex items-center gap-3 rounded-card bg-gold-soft p-4">
+      {/* Gold is for achievements only (DESIGN.md): the strip turns gold-soft once the challenge is done. */}
+      <div data-done={done} className={cn('flex items-center gap-3 rounded-card border p-4 transition-colors duration-250',
+        done ? 'border-transparent bg-gold-soft' : 'border-line bg-surface')}>
         <div className="flex flex-1 flex-col gap-0.5">
           <h3 className="text-sm text-muted">تحدّي الأسبوع</h3>
           <p className="text-base text-text">{g(gender, ...week.challengeRegular)}</p>
