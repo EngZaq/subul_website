@@ -46,6 +46,8 @@ claude
 - [ ] ضَع مفتاح التطبيق العام فقط في `VITE_VAPID_PUBLIC_KEY`.
 - [ ] ضَع عنوان التواصل في سر `VAPID_CONTACT` بصيغة `mailto:...@subul.org`.
 - [ ] فعّل Edge Function باسم `reminders` وسجّل Cron كل 15 دقيقة يستدعيها.
+- [ ] خزّن سرًا عشوائيًا طويلًا باسم `REMINDER_CRON_SECRET` في Supabase.
+- [ ] اجعل Cron يرسل الترويسة `x-subul-cron-secret` بقيمة هذا السر نفسه. لا تضعه في الواجهة أو Git.
 
 ## ممنوعات
 - ما بترفع ملف `.env` على GitHub أبدًا.

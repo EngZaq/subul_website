@@ -2,19 +2,19 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { PATHS, back, navigate, signedOutPath, usePath } from '@/app/router'
 import { ErrorNote, Screen } from '@/components/screen'
 import { Button } from '@/components/ui/button'
-import { SignIn } from '@/features/auth/SignIn'
 import { useSession } from '@/features/auth/use-session'
-import { Privacy } from '@/features/privacy/Privacy'
-import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Today } from '@/features/today/Today'
-import { Mentor } from '@/features/mentor/Mentor'
-import { Admin } from '@/features/admin/Admin'
+import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
+import { Privacy } from '@/features/privacy/Privacy'
 import { get, set } from 'idb-keyval'
 import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
 
 // The welcome page loads as its own chunk, so the app's bundle doesn't carry it.
 const Welcome = lazy(() => import('@/features/welcome/Welcome').then((m) => ({ default: m.Welcome })))
+const SignIn = lazy(() => import('@/features/auth/SignIn').then((m) => ({ default: m.SignIn })))
+const Mentor = lazy(() => import('@/features/mentor/Mentor').then((m) => ({ default: m.Mentor })))
+const Admin = lazy(() => import('@/features/admin/Admin').then((m) => ({ default: m.Admin })))
 
 type Loaded = { userId: string; profile: Profile | null; habits: MyHabit[]; catalog: CatalogHabit[] }
 
@@ -122,7 +122,11 @@ export function App() {
     )
   if (session.status === 'loading') return <Splash stage="session" />
   if (session.status === 'signed-out') {
-    if (path === PATHS.start) return <SignIn linkError={session.linkError} />
+    if (path === PATHS.start) return (
+      <Suspense fallback={<Splash stage="session" />}>
+        <SignIn linkError={session.linkError} />
+      </Suspense>
+    )
     if (path === PATHS.welcome && !isStandalone())
       return (
         <Suspense fallback={<Splash stage="session" />}>
@@ -155,10 +159,18 @@ export function App() {
       />
     )
   if (!current.profile) return <Splash stage="account" />
-  if (current.profile.role === 'admin') return <Admin />
+  if (current.profile.role === 'admin') return (
+    <Suspense fallback={<Splash stage="account" />}>
+      <Admin />
+    </Suspense>
+  )
   if (current.profile.role === 'mentor') {
     if (onPrivacy) return <Privacy onBack={() => back(PATHS.mentor)} />
-    return <Mentor />
+    return (
+      <Suspense fallback={<Splash stage="account" />}>
+        <Mentor />
+      </Suspense>
+    )
   }
   return (
     <Today

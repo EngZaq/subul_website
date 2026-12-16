@@ -67,7 +67,12 @@ async function patch(url: string, serviceRole: string, path: string, body: objec
   if (!response.ok) throw new Error(`rest patch failed: ${response.status}`)
 }
 
-Deno.serve(async () => {
+Deno.serve(async (request) => {
+  const cronSecret = Deno.env.get('REMINDER_CRON_SECRET')
+  const suppliedSecret = request.headers.get('x-subul-cron-secret')
+  if (!cronSecret || suppliedSecret !== cronSecret) {
+    return new Response('forbidden', { status: 403 })
+  }
   const url = Deno.env.get('SUPABASE_URL')
   const serviceRole = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const vapidKeysJson = Deno.env.get('VAPID_KEYS_JSON')
