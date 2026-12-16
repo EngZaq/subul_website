@@ -19,7 +19,7 @@
 - Enforce permissions in the database, not only in the UI. Mentors may read only `mentor_group_summary()`; roles and group membership change only through `admin_set_member()`.
 - SECURITY DEFINER functions must set `search_path = ''`, use fully qualified names, and perform explicit auth checks.
 - Never show one user's content to another. Do not use `dangerouslySetInnerHTML` or external embeds.
-- Minimize personal data. Never put names, emails, user IDs, or group IDs in URLs; clear auth tokens from the URL immediately after sign-in.
+- Minimize personal data. Never put names, emails, user IDs, or group IDs in URLs; public, non-personal ward slugs at `/w/:slug` are the only route-parameter exception. Clear auth tokens from the URL immediately after sign-in.
 - Do not treat hiding a UI control as authorization.
 
 ## Content

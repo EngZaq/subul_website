@@ -1,0 +1,367 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { navigate, PATHS } from '@/app/router'
+import { SeedLoader } from '@/components/motion'
+import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
+import { Button } from '@/components/ui/button'
+import { Input, Label } from '@/components/ui/input'
+import {
+  completeWard,
+  getMyWardContext,
+  getPublishedWard,
+  getWardStats,
+  type MyWardContext,
+  type Ward,
+  type WardStats,
+} from '@/lib/data'
+import { localDay } from '@/lib/time'
+import { clearPendingWard, pendingWardSlug, rememberPendingWard } from './pending-ward'
+import { JORDANIAN_UNIVERSITIES } from './universities'
+
+const OTHER = '__other'
+const DECLINE = '__decline'
+
+function wardDateLabels(day: string) {
+  const date = new Date(`${day}T12:00:00Z`)
+  return {
+    hijri: new Intl.DateTimeFormat('ar-JO-u-ca-islamic-umalqura', {
+      dateStyle: 'long',
+      numberingSystem: 'latn',
+      timeZone: 'Asia/Amman',
+    }).format(date),
+    gregorian: new Intl.DateTimeFormat('ar-JO-u-ca-gregory', {
+      dateStyle: 'long',
+      numberingSystem: 'latn',
+      timeZone: 'Asia/Amman',
+    }).format(date),
+  }
+}
+
+export function WardPage({
+  slug,
+  userId,
+  authLoading,
+}: {
+  slug: string
+  userId: string | null
+  authLoading: boolean
+}) {
+  const [ward, setWard] = useState<Ward | null>(null)
+  const [context, setContext] = useState<MyWardContext | null>(null)
+  const [stats, setStats] = useState<WardStats | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [showUniversity, setShowUniversity] = useState(false)
+  const [university, setUniversity] = useState('')
+  const [otherUniversity, setOtherUniversity] = useState('')
+  const [error, setError] = useState('')
+  const isToday = ward?.ward_date === localDay('Asia/Amman')
+  const completionLock = useRef(false)
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const currentWard = await getPublishedWard(slug)
+      if (!currentWard) {
+        if (alive) {
+          setWard(null)
+          setContext(null)
+          setStats(null)
+          setLoading(false)
+        }
+        return
+      }
+      const [myContext, initialStats] = await Promise.all([
+        userId ? getMyWardContext(slug, userId) : Promise.resolve(null),
+        getWardStats(slug),
+      ])
+      if (!alive) return
+
+      let nextContext = myContext
+      let nextStats = initialStats
+      const pendingSlug = userId ? pendingWardSlug() : null
+      if (userId && pendingSlug === slug) {
+        if (myContext?.completed || currentWard.ward_date !== localDay('Asia/Amman')) {
+          clearPendingWard()
+        } else if (myContext?.hasPreviousCompletion) {
+          let completed: boolean
+          try {
+            await completeWard(slug, userId, myContext.university)
+            completed = true
+          } catch {
+            completed = (await getMyWardContext(slug, userId)).completed
+            if (!completed && alive) setError('ما قدرنا نسجل إتمامك. تأكد من اتصالك وحاول مرة ثانية.')
+          }
+          if (completed) {
+            clearPendingWard()
+            nextContext = { ...myContext, completed: true }
+            try {
+              nextStats = await getWardStats(slug)
+              if (!nextStats) throw new Error('Ward stats are not available after completion')
+            } catch {
+              if (alive) setError('تم تسجيل إتمامك، لكن ما قدرنا نجيب العدد الآن. حدّث الصفحة للمحاولة مرة ثانية.')
+            }
+          }
+        } else if (myContext) {
+          setShowUniversity(true)
+        }
+      }
+
+      if (!alive) return
+      setWard(currentWard)
+      setContext(nextContext)
+      setStats(nextStats)
+      setLoading(false)
+    })().catch(() => {
+      if (alive) {
+        setError('ما قدرنا نجيب الورد. تأكد من اتصالك وحاول مرة ثانية.')
+        setLoading(false)
+      }
+    })
+    return () => {
+      alive = false
+    }
+  }, [slug, userId, loadAttempt])
+
+  async function saveCompletion(value: string | null) {
+    if (!ward || !userId || context?.completed || completionLock.current) return
+    completionLock.current = true
+    setSaving(true)
+    setError('')
+    try {
+      try {
+        await completeWard(ward.slug, userId, value)
+      } catch {
+        const latest = await getMyWardContext(ward.slug, userId)
+        if (!latest.completed) throw new Error('Ward completion was not saved')
+      }
+
+      clearPendingWard()
+      setContext((current) => ({
+        completed: true,
+        hasPreviousCompletion: true,
+        university: current?.hasPreviousCompletion ? current.university : value,
+      }))
+      setShowUniversity(false)
+      setUniversity(value === null ? DECLINE : value)
+
+      try {
+        const latestStats = await getWardStats(ward.slug)
+        if (!latestStats) throw new Error('Ward stats are not available after completion')
+        setStats(latestStats)
+      } catch {
+        setError('تم تسجيل إتمامك، لكن ما قدرنا نجيب العدد الآن. حدّث الصفحة للمحاولة مرة ثانية.')
+      }
+    } catch {
+      setError(
+        ward.ward_date === localDay('Asia/Amman')
+          ? 'ما قدرنا نسجل إتمامك. تأكد من اتصالك وحاول مرة ثانية.'
+          : 'انتهى وقت إكمال هذا الورد.',
+      )
+    } finally {
+      completionLock.current = false
+      setSaving(false)
+    }
+  }
+
+  function startSignIn() {
+    setError('')
+    try {
+      rememberPendingWard(slug)
+      navigate(PATHS.start)
+    } catch {
+      setError('ما قدرنا نحفظ مكان رجعتك. جرّب تفتح رابط الورد مرة ثانية.')
+    }
+  }
+
+  function onComplete() {
+    if (!ward || !isToday || saving || context?.completed) return
+    if (!userId) {
+      startSignIn()
+    } else if (context?.hasPreviousCompletion) {
+      void saveCompletion(context.university)
+    } else if (context) {
+      setUniversity('')
+      setOtherUniversity('')
+      setShowUniversity(true)
+    }
+  }
+
+  function submitUniversity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (university === DECLINE) {
+      void saveCompletion(null)
+      return
+    }
+    if (university === OTHER) {
+      const custom = otherUniversity.trim()
+      if (custom.length < 2 || custom.length > 80) {
+        setError('اكتب اسم الجامعة بين حرفين و80 حرفًا.')
+        return
+      }
+      void saveCompletion(custom)
+      return
+    }
+    if (!JORDANIAN_UNIVERSITIES.some((item) => item === university)) {
+      setError('اختار الجامعة من القائمة أو اختار «ما بدي أحكي».')
+      return
+    }
+    void saveCompletion(university)
+  }
+
+  if (loading || authLoading) {
+    return <Screen><SeedLoader label="عم نحمّل الورد" className="self-center py-8" /></Screen>
+  }
+
+  if (!ward) {
+    return (
+      <Screen>
+        <div className="flex flex-1 flex-col justify-center gap-4">
+          <Title>الورد مش متاح</Title>
+          <Lede>يمكن الرابط مش صحيح أو الورد مش منشور.</Lede>
+          {error && <ErrorNote>{error}</ErrorNote>}
+          {error && (
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              onClick={() => {
+                setError('')
+                setLoading(true)
+                setLoadAttempt((attempt) => attempt + 1)
+              }}
+            >
+              جرّب مرة ثانية
+            </Button>
+          )}
+        </div>
+      </Screen>
+    )
+  }
+
+  const dayEnded = ward.ward_date < localDay('Asia/Amman')
+  const dates = wardDateLabels(ward.ward_date)
+  return (
+    <Screen
+      footer={
+        context?.completed || dayEnded ? undefined : showUniversity ? (
+          <Button type="submit" form="ward-university-form" size="lg" disabled={saving}>
+            {saving ? 'عم نسجّل...' : 'سجّل إتمامي'}
+          </Button>
+        ) : userId ? (
+          <Button type="button" size="lg" onClick={onComplete} disabled={saving || !context}>
+            أتممت الورد
+          </Button>
+        ) : (
+          <Button type="button" size="lg" onClick={onComplete}>
+            أتممت الورد
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-5 pt-4 pb-5">
+        <header className="flex flex-col gap-2">
+          <Title>{ward.title}</Title>
+          <p className="text-sm text-muted">
+            <span>{dates.hijri} هـ</span>
+            <span aria-hidden> · </span>
+            <span>{dates.gregorian} م</span>
+          </p>
+        </header>
+
+        <p className="whitespace-pre-wrap text-base leading-[1.7] text-text">{ward.description}</p>
+
+        <a
+          href={ward.video_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-12 items-center self-start rounded-input text-base text-sky-strong underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
+        >
+          شاهد الفيديو
+        </a>
+
+        {error && <ErrorNote>{error}</ErrorNote>}
+
+        {showUniversity && !context?.completed && (
+          <form id="ward-university-form" onSubmit={submitUniversity} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+            <Label htmlFor="ward-university">من أي جامعة؟</Label>
+            <select
+              id="ward-university"
+              required
+              value={university}
+              onChange={(event) => {
+                setUniversity(event.target.value)
+                setError('')
+              }}
+              className="min-h-12 rounded-input border border-line bg-surface px-3 text-base text-text outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
+            >
+              <option value="" disabled>اختار من القائمة</option>
+              {JORDANIAN_UNIVERSITIES.map((name) => <option key={name} value={name}>{name}</option>)}
+              <option value={OTHER}>غير ذلك</option>
+              <option value={DECLINE}>ما بدي أحكي</option>
+            </select>
+            {university === OTHER && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="other-university">اسم الجامعة</Label>
+                <Input
+                  id="other-university"
+                  value={otherUniversity}
+                  onChange={(event) => {
+                    setOtherUniversity(event.target.value)
+                    setError('')
+                  }}
+                  maxLength={80}
+                  minLength={2}
+                  required
+                />
+              </div>
+            )}
+          </form>
+        )}
+
+        {context?.completed && stats && (
+          <section aria-live="polite" className="flex flex-col gap-3 rounded-card bg-growth-soft p-4">
+            <p className="text-base text-growth">
+              إنت واحد من <span className="num">{stats.total}</span> أتمّوا هالورد
+            </p>
+            {stats.universities.length > 0 && (
+              <ul className="flex flex-col gap-1 border-t border-growth/20 pt-3 text-sm text-muted">
+                {stats.universities.map(({ university: name, count }) => (
+                  <li key={name} className="flex items-center justify-between gap-3">
+                    <span>{name}</span>
+                    <span className="num">{count}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {dayEnded && stats && (
+          <section aria-labelledby="final-stats-title" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+            <h2 id="final-stats-title" className="text-title text-ink">الأعداد النهائية</h2>
+            <p className="text-base text-text">
+              <span className="num">{stats.total}</span> أتمّوا هالورد
+            </p>
+            {stats.universities.length > 0 && (
+              <ul className="flex flex-col gap-1 border-t border-line pt-3 text-sm text-muted">
+                {stats.universities.map(({ university: name, count }) => (
+                  <li key={name} className="flex items-center justify-between gap-3">
+                    <span>{name}</span>
+                    <span className="num">{count}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {dayEnded && !stats && !error && (
+          <p role="status" className="rounded-card border border-dashed border-line p-4 text-sm text-muted">
+            ما في إتمام مسجّل لهذا الورد.
+          </p>
+        )}
+      </div>
+    </Screen>
+  )
+}

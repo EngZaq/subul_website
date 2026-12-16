@@ -2,6 +2,7 @@ import { Clock, HeartHandshake, LockKeyhole, Sprout } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { PATHS, linkTo } from '@/app/router'
 import { Button } from '@/components/ui/button'
+import { WardBanner } from '@/features/wards/WardBanner'
 import { getPublicText, type PublicText } from '@/lib/data'
 import { daysToRamadan, monthOf } from '@/lib/journey'
 import { localDay } from '@/lib/time'
@@ -91,6 +92,10 @@ export function Welcome() {
             </a>
           </div>
         </section>
+
+        <div className="mx-auto w-full max-w-xl px-4">
+          <WardBanner />
+        </div>
 
         {/* The principle */}
         <Section className="flex flex-col items-center gap-6 text-center">

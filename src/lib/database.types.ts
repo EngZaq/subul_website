@@ -392,6 +392,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ward_completions": {
+                  Row: {
+                    "completed_at": string,"university": string | null,"user_id": string,"ward_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string,"university"?: string | null,"user_id": string,"ward_id": string
+                  }
+                  Update: {
+                    "completed_at"?: string,"university"?: string | null,"user_id"?: string,"ward_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ward_completions_ward_id_fkey"
+      columns: ["ward_id"]
+isOneToOne: false
+      referencedRelation: "wards"
+      referencedColumns: ["slug"]
+    }
+                  ]
+                },"wards": {
+                  Row: {
+                    "description": string,"published": boolean,"slug": string,"title": string,"video_url": string,"ward_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description": string,"published"?: boolean,"slug": string,"title": string,"video_url": string,"ward_date": string
+                  }
+                  Update: {
+                    "description"?: string,"published"?: boolean,"slug"?: string,"title"?: string,"video_url"?: string,"ward_date"?: string
+                  }
+                  Relationships: []
                 },"weekly_reviews": {
                   Row: {
                     "days_at_level": number,"days_kept": number,"decided_at": string,"decision": Database["public"]['Enums']["review_decision"],"habit_id": string,"user_id": string,"week_start": string
@@ -454,6 +486,11 @@ isOneToOne: false
                            },
 "my_group_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"ward_stats":
+{ Args: { "p_slug": string }; Returns: {
+              "total": number,"universities": Json
+            }[]
                            }
           }
           Enums: {

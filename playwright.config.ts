@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Runs against `wrangler dev` serving dist/, so the real _headers (CSP) apply, as in production.
 // Build first: npm run build (CI does this before running Playwright).
-const PORT = 8787
+const PORT = process.env.PLAYWRIGHT_PORT ?? '8787'
 
 export default defineConfig({
   testDir: './e2e',

@@ -1,6 +1,6 @@
 import { SeedLoader } from '@/components/motion'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { PATHS, back, navigate, signedOutPath, usePath } from '@/app/router'
+import { PATHS, back, navigate, signedOutPath, usePath, wardPath, wardSlugFromPath } from '@/app/router'
 import { ErrorNote, Screen } from '@/components/screen'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/features/auth/use-session'
@@ -11,6 +11,7 @@ import { stumbleFirst } from '@/features/stumble/use-stumble'
 import { get, set } from 'idb-keyval'
 import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
+import { pendingWardSlug } from '@/features/wards/pending-ward'
 
 // The welcome page loads as its own chunk, so the app's bundle doesn't carry it.
 const Welcome = lazy(() => import('@/features/welcome/Welcome').then((m) => ({ default: m.Welcome })))
@@ -18,6 +19,7 @@ const SignIn = lazy(() => import('@/features/auth/SignIn').then((m) => ({ defaul
 const Mentor = lazy(() => import('@/features/mentor/Mentor').then((m) => ({ default: m.Mentor })))
 const Stumble = lazy(() => import('@/features/stumble/Stumble').then((m) => ({ default: m.Stumble })))
 const Admin = lazy(() => import('@/features/admin/Admin').then((m) => ({ default: m.Admin })))
+const WardPage = lazy(() => import('@/features/wards/WardPage').then((m) => ({ default: m.WardPage })))
 
 type Loaded = { userId: string; profile: Profile | null; habits: MyHabit[]; catalog: CatalogHabit[] }
 
@@ -50,6 +52,7 @@ function Splash({ stage }: { stage: 'session' | 'account' }) {
 export function App() {
   const session = useSession()
   const path = usePath()
+  const wardSlug = wardSlugFromPath(path)
   const userId = session.status === 'signed-in' ? session.userId : null
   const [data, setData] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -102,6 +105,14 @@ export function App() {
               ? 'mentor'
               : 'today'
   useEffect(() => {
+    if (userId) {
+      const pending = pendingWardSlug()
+      if (pending && !wardSlug) {
+        navigate(wardPath(pending), { replace: true })
+        return
+      }
+    }
+    if (wardSlug) return
     if (screen === 'signed-out') {
       const to = signedOutPath(window.location.pathname, isStandalone())
       if (to !== window.location.pathname) navigate(to, { replace: true })
@@ -110,7 +121,7 @@ export function App() {
     else if (screen === 'admin') navigate(PATHS.admin, { replace: true })
     else if (screen === 'mentor') navigate(PATHS.mentor, { replace: true })
     else if (screen === 'today' && !onStumble) navigate(PATHS.today, { replace: true })
-  }, [screen, onPrivacy, onStumble])
+  }, [screen, onPrivacy, onStumble, userId, wardSlug])
 
   if (onPrivacy)
     return (
@@ -129,6 +140,13 @@ export function App() {
         }
       />
     )
+  if (wardSlug) {
+    return (
+      <Suspense fallback={<Splash stage="account" />}>
+        <WardPage key={`${wardSlug}:${userId ?? 'visitor'}`} slug={wardSlug} userId={userId} authLoading={session.status === 'loading'} />
+      </Suspense>
+    )
+  }
   if (session.status === 'loading') return <Splash stage="session" />
   if (session.status === 'signed-out') {
     if (path === PATHS.start) return (

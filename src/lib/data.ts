@@ -1,5 +1,5 @@
-import { addDays } from '@/lib/time'
-import type { Database } from './database.types'
+import { addDays, localDay } from '@/lib/time'
+import type { Database, Json } from './database.types'
 import { supabase } from './supabase'
 
 /**
@@ -68,6 +68,24 @@ export interface HabitWeek {
 export interface ProgressSnapshot {
   keptDays: string[]
   activeDays: number
+}
+
+export type Ward = Tables['wards']['Row']
+
+export interface WardUniversityCount {
+  university: string
+  count: number
+}
+
+export interface WardStats {
+  total: number
+  universities: WardUniversityCount[]
+}
+
+export interface MyWardContext {
+  completed: boolean
+  hasPreviousCompletion: boolean
+  university: string | null
 }
 
 export const PRAYERS: Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
@@ -182,6 +200,90 @@ export async function createAdminGroup(name: string, gender: Gender): Promise<Ad
 
 export async function setAdminMember(userId: string, groupId: string, role: Database['public']['Enums']['app_role']): Promise<void> {
   check(await supabase.rpc('admin_set_member', { p_user: userId, p_group: groupId, p_role: role }))
+}
+
+export async function getPublishedWard(slug: string): Promise<Ward | null> {
+  return check<Ward | null>(
+    await supabase.from('wards').select('*').eq('slug', slug).eq('published', true).maybeSingle(),
+  )
+}
+
+export async function getCurrentWard(): Promise<Ward | null> {
+  return check<Ward | null>(
+    await supabase
+      .from('wards')
+      .select('*')
+      .eq('ward_date', localDay('Asia/Amman'))
+      .eq('published', true)
+      .maybeSingle(),
+  )
+}
+
+export async function getMyWardContext(wardId: string, userId: string): Promise<MyWardContext> {
+  const [current, first] = await Promise.all([
+    supabase
+      .from('ward_completions')
+      .select('ward_id')
+      .eq('ward_id', wardId)
+      .eq('user_id', userId)
+      .maybeSingle(),
+    supabase
+      .from('ward_completions')
+      .select('university')
+      .eq('user_id', userId)
+      .order('completed_at', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  const currentRow = check<{ ward_id: string } | null>(current)
+  const firstRow = check<{ university: string | null } | null>(first)
+  return {
+    completed: currentRow !== null,
+    hasPreviousCompletion: firstRow !== null,
+    university: firstRow?.university ?? null,
+  }
+}
+
+export async function completeWard(wardId: string, userId: string, university: string | null): Promise<void> {
+  check(await supabase.from('ward_completions').insert({ ward_id: wardId, user_id: userId, university }))
+}
+
+function parseWardUniversities(value: Json): WardUniversityCount[] {
+  if (!Array.isArray(value)) throw new Error('Invalid ward stats university list')
+  return value.map((entry) => {
+    if (
+      typeof entry !== 'object'
+      || entry === null
+      || Array.isArray(entry)
+      || typeof entry.university !== 'string'
+      || typeof entry.count !== 'number'
+    ) {
+      throw new Error('Invalid ward stats university row')
+    }
+    return { university: entry.university, count: entry.count }
+  })
+}
+
+export async function getWardStats(slug: string): Promise<WardStats | null> {
+  const rows = check(await supabase.rpc('ward_stats', { p_slug: slug }))
+  const row = rows[0]
+  return row ? { total: row.total, universities: parseWardUniversities(row.universities) } : null
+}
+
+export async function getAdminWards(): Promise<Ward[]> {
+  return check(await supabase.from('wards').select('*').order('ward_date', { ascending: false }))
+}
+
+export async function createWard(ward: Pick<Ward, 'slug' | 'title' | 'description' | 'ward_date' | 'video_url'>): Promise<Ward> {
+  return check(
+    await supabase.from('wards').insert({ ...ward, published: false }).select('*').single(),
+  )
+}
+
+export async function setWardPublished(slug: string, published: boolean): Promise<Ward> {
+  return check(
+    await supabase.from('wards').update({ published }).eq('slug', slug).select('*').single(),
+  )
 }
 
 /** Replace the active set with this selection (deactivating anything left out). */

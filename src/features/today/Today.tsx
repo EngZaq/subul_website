@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon } from 'lu
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/screen'
+import { WardBanner } from '@/features/wards/WardBanner'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
 import {
@@ -189,6 +190,8 @@ export function Today({
         )}
         {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
       </header>
+
+      {viewing === 'today' && <WardBanner />}
 
       {viewing === 'today' && week && <WeekPath {...week} play={false} className="mt-3" />}
 

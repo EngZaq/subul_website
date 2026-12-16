@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
+import { WardAdmin } from '@/features/wards/WardAdmin'
 import {
   createAdminGroup,
   getAdminWorkspace,
@@ -210,6 +211,8 @@ export function Admin() {
                 </ul>
               )}
             </section>
+
+            <WardAdmin />
           </>
         )}
       </div>

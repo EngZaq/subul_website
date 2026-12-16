@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import type { AppPath } from './paths'
 
-export { PATHS, signedOutPath, type AppPath } from './paths'
+export { PATHS, signedOutPath, wardPath, wardSlugFromPath, type AppPath } from './paths'
 
 /**
- * A tiny router with fixed paths only (CLAUDE.md rule 11: no identifiers or personal data in URLs).
- * Which screen shows is decided by the session and profile; the path just mirrors it.
+ * A tiny router for fixed app paths plus public ward slugs (CLAUDE.md rule 11: no personal identifiers in URLs).
+ * Which screen shows is decided by the session and profile; the public ward path identifies content only.
  */
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
