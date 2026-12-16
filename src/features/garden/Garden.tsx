@@ -94,7 +94,7 @@ export function Garden({
       if (after.trim()) await saveReflectionAnswer(userId, 'after', after)
       setBeforeSaved(before.trim() || null)
       setAfterSaved(after.trim() || null)
-      setJustSaved(true)
+      setJustSaved(Boolean(before.trim() || after.trim()))
     } catch {
       setSaveError(`ما تمّ حفظ الإجابات. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
     } finally {
@@ -170,7 +170,7 @@ export function Garden({
                 </div>
                 {milestoneReached(stats.run) && <Check aria-label="إنجاز مكتمل" className="size-5 text-gold-strong" />}
               </div>
-              <div className="grid grid-cols-10 gap-1.5" role="img" aria-label={`${stats.totalKept} يومًا محفوظًا من ${shown} يومًا`}>
+              <div className="grid grid-cols-10 gap-1.5 p-1" role="img" aria-label={`${stats.totalKept} يومًا محفوظًا من ${shown} يومًا`}>
                 {Array.from({ length: shown }, (_, index) => {
                   const day = addDays(today, -(shown - 1 - index))
                   const kept = keptSet.has(day)
