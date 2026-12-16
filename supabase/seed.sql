@@ -40,3 +40,19 @@ insert into public.public_texts (key, body_m, body_f, source) values
    'أهلًا فيكِ. هالرحلة مش امتحان، ومش مطلوب منكِ تصيري شخص ثاني بيوم. خطوة صغيرة كل يوم، وبنبلش من مكانك إنتِ.',
    null)
 on conflict (key) do nothing;
+
+-- Local-only, non-religious fixture for the shared-ward page and E2E flow.
+insert into public.wards (slug, title, description, ward_date, video_url, published) values (
+   'ward-local-preview',
+   'ورد تجريبي محلي',
+   'هذا مثال تجريبي محلي لاختبار الصفحة فقط.',
+   (now() at time zone 'Asia/Amman')::date,
+   'https://example.com/ward-preview',
+   true
+)
+on conflict (slug) do update set
+   title = excluded.title,
+   description = excluded.description,
+   ward_date = excluded.ward_date,
+   video_url = excluded.video_url,
+   published = excluded.published;

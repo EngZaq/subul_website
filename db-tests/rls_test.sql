@@ -5,8 +5,23 @@
 \set M  '''cccccccc-0000-0000-0000-000000000003'''
 \set F  '''dddddddd-0000-0000-0000-000000000004'''
 \set AD '''eeeeeeee-0000-0000-0000-000000000005'''
+\set W  '''ffffffff-0000-0000-0000-000000000001'''
 
-insert into auth.users (id) values (:A), (:B), (:M), (:F), (:AD);
+delete from public.ward_completions where ward_id = 'ward-local-preview';
+insert into public.wards (slug, title, description, ward_date, video_url, published) values (
+  'ward-local-preview', 'ورد تجريبي محلي', 'هذا مثال تجريبي محلي لاختبار الصفحة فقط.',
+  (now() at time zone 'Asia/Amman')::date, 'https://example.com/ward-preview', true
+)
+on conflict (slug) do update set
+  title = excluded.title,
+  description = excluded.description,
+  ward_date = excluded.ward_date,
+  video_url = excluded.video_url,
+  published = excluded.published;
+insert into auth.users (id) values (:A), (:B), (:M), (:F), (:AD), (:W);
+insert into auth.users (id)
+select ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid
+from generate_series(1, 11) as i;
 
 create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
 begin
@@ -50,6 +65,19 @@ update public.profiles set role = 'admin' where id = :AD;
 
 -- 2) Admin builds a men's group led by M with A and B. A woman cannot be put in it.
 select pg_temp.as_user(:AD);
+insert into public.wards (slug, title, description, ward_date, video_url, published) values
+  ('ward-past-test', 'ورد سابق للاختبار', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date - 1, 'https://example.com/past', true),
+  ('ward-draft-test', 'مسودة للاختبار', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date, 'https://example.com/draft', false);
+insert into public.wards (slug, title, description, ward_date, video_url, published) values
+  ('ward-future-test', 'ورد للمستقبل', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 1, 'https://example.com/future', true);
+insert into public.wards (slug, title, description, ward_date, video_url, published) values
+  ('ward-admin-test', 'إنشاء إداري للاختبار', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 2, 'https://example.com/admin', false);
+select pg_temp.expect_fail($$insert into public.wards (slug, title, description, ward_date, video_url, published) values (repeat('a', 41), 'ورد طويل', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 3, 'https://example.com/long-slug', false)$$, 'reject a slug longer than 40 characters');
+select pg_temp.expect_fail($$insert into public.wards (slug, title, description, ward_date, video_url, published) values ('ab', 'ورد قصير', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 3, 'https://example.com/short-slug', false)$$, 'reject a slug shorter than 3 characters');
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-admin-test'$$, 1, 'admin creates an unpublished ward');
+update public.wards set published = true where slug = 'ward-admin-test';
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-admin-test' and published$$, 1, 'admin publishes a ward');
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-future-test' and published$$, 1, 'admin can read a published future ward');
 insert into public.habits (id, name_ar, approved) values ('quran', 'القرآن', true), ('leave_habit', 'عادة أتركها', true) on conflict (id) do update set approved = true;
 update public.habits set is_private = true where id = 'leave_habit';
 insert into public.groups (id, name, gender) values ('11111111-0000-0000-0000-000000000001', 'مجموعة الفجر', 'male');
@@ -58,6 +86,43 @@ select public.admin_set_member(:A, '11111111-0000-0000-0000-000000000001', 'part
 select public.admin_set_member(:B, '11111111-0000-0000-0000-000000000001', 'participant');
 select pg_temp.expect_fail($$select public.admin_set_member('dddddddd-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', 'participant')$$, 'put a sister in a brothers group');
 insert into public.collective_goals (id, title_ar, unit_ar, target, daily_cap) values ('khatma', 'ختمة جماعية', 'صفحة', 100000, 40) on conflict (id) do update set active = true;
+reset role;
+
+-- Shared wards: anonymous access is limited to published content and final, privacy-safe stats.
+insert into public.ward_completions (ward_id, user_id, university)
+select 'ward-past-test', ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid,
+       case when i <= 10 then 'جامعة عمان الأهلية' else 'جامعة جرش' end
+from generate_series(1, 11) as i;
+insert into public.ward_completions (ward_id, user_id, university)
+values ('ward-local-preview', :B, 'الجامعة الأردنية');
+
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-local-preview'$$, 1, 'anon reads a published ward');
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-past-test'$$, 1, 'anon reads a published past ward');
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-draft-test'$$, 0, 'anon cannot read a draft ward');
+select pg_temp.expect_count($$select 1 from public.wards where slug = 'ward-future-test'$$, 0, 'anon cannot read a published ward dated tomorrow');
+select pg_temp.expect_count($$select * from public.ward_stats('ward-local-preview')$$, 0, 'anon cannot see same-day stats before completing');
+select pg_temp.expect_count($$select * from public.ward_stats('ward-past-test')$$, 1, 'anon sees final stats after the ward day');
+select pg_temp.expect_count($$select 1 from public.ward_stats('ward-past-test') where total = 11$$, 1, 'total includes completions from hidden university groups');
+select pg_temp.expect_count($$select 1 from public.ward_stats('ward-past-test') where jsonb_array_length(universities) = 1$$, 1, 'university groups under ten are hidden');
+select pg_temp.expect_count($$select 1 from public.ward_stats('ward-past-test') where (universities->0->>'count')::int = 10$$, 1, 'eligible university group is shown');
+select pg_temp.expect_fail($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', 'bbbbbbbb-0000-0000-0000-000000000002', 'الجامعة الأردنية')$$, 'anon cannot complete a ward');
+reset role;
+
+-- A signed-in user without a profile can complete; only their own completion row is readable.
+select pg_temp.as_user(:W);
+select pg_temp.expect_count($$select * from public.ward_completions where ward_id = 'ward-local-preview'$$, 0, 'new user cannot read another completion');
+select pg_temp.expect_count($$select * from public.wards where slug = 'ward-future-test'$$, 0, 'participant cannot read a published future ward');
+select pg_temp.expect_count($$select * from public.ward_stats('ward-local-preview')$$, 0, 'incomplete user cannot see today ward stats');
+select pg_temp.expect_fail($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', 'ffffffff-0000-0000-0000-000000000001', 'جامعة الأردن')$$, 'reject university outside the allowlist');
+insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', :W, null);
+select pg_temp.expect_count($$select 1 from public.ward_completions where ward_id = 'ward-local-preview' and user_id = 'ffffffff-0000-0000-0000-000000000001' and university is null$$, 1, 'NULL university is accepted');
+select pg_temp.expect_count($$select * from public.ward_completions where ward_id = 'ward-local-preview'$$, 1, 'new user reads own completion only');
+select pg_temp.expect_count($$select 1 from public.ward_stats('ward-local-preview') where total = 2$$, 1, 'completer sees same-day total');
+select pg_temp.expect_fail($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', 'bbbbbbbb-0000-0000-0000-000000000002', 'الجامعة الأردنية')$$, 'user cannot complete on behalf of another');
+select pg_temp.expect_fail($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-past-test', 'ffffffff-0000-0000-0000-000000000001', 'الجامعة الأردنية')$$, 'user cannot complete after the ward day');
+select pg_temp.expect_fail($$update public.ward_completions set university = 'جامعة اليرموك' where ward_id = 'ward-local-preview'$$, 'user cannot change a completion');
 reset role;
 
 -- 3) A logs today. Writing a week ago is refused. A cannot see B's logs.
@@ -194,7 +259,8 @@ select pg_temp.expect_count($$select 1 from public.profiles where id = 'aaaaaaaa
   union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.curriculum_done where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.khatma_plans where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
-  union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
+  union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.ward_completions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'account deletion removes all personal rows');
 
 -- 9) Every table in public has RLS on.
 do $$ declare t text; begin

@@ -1,20 +1,34 @@
--- pgTAP port of db-tests/rls_test.sql: the same users (A, B, M, F, AD) and the same security cases, in order.
+-- pgTAP port of db-tests/rls_test.sql: the same users (A, B, M, F, AD), plus ward test accounts.
 -- Run with: npx supabase test db
 -- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(79);
 
 -- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
 -- whatever the local seed did.
 update public.habits set approved = false where id = 'qiyam';
 -- Likewise one public text approved and one pending, whatever the local seed did.
 update public.public_texts set approved = (key = 'welcome_principle');
+delete from public.ward_completions where ward_id = 'ward-local-preview';
+insert into public.wards (slug, title, description, ward_date, video_url, published) values (
+  'ward-local-preview', 'ورد تجريبي محلي', 'هذا مثال تجريبي محلي لاختبار الصفحة فقط.',
+  (now() at time zone 'Asia/Amman')::date, 'https://example.com/ward-preview', true
+)
+on conflict (slug) do update set
+  title = excluded.title,
+  description = excluded.description,
+  ward_date = excluded.ward_date,
+  video_url = excluded.video_url,
+  published = excluded.published;
 
 insert into auth.users (id) values
   ('aaaaaaaa-0000-0000-0000-000000000001'), ('bbbbbbbb-0000-0000-0000-000000000002'),
   ('cccccccc-0000-0000-0000-000000000003'), ('dddddddd-0000-0000-0000-000000000004'),
-  ('eeeeeeee-0000-0000-0000-000000000005');
+  ('eeeeeeee-0000-0000-0000-000000000005'), ('ffffffff-0000-0000-0000-000000000001');
+insert into auth.users (id)
+select ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid
+from generate_series(1, 11) as i;
 
 create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
 begin
@@ -48,6 +62,19 @@ update public.profiles set role = 'admin' where id = 'eeeeeeee-0000-0000-0000-00
 
 -- 2) Admin builds a men's group led by M with A and B. A woman cannot be put in it.
 select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+insert into public.wards (slug, title, description, ward_date, video_url, published) values
+  ('ward-past-test', 'ورد سابق للاختبار', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date - 1, 'https://example.com/past', true),
+  ('ward-draft-test', 'مسودة للاختبار', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date, 'https://example.com/draft', false);
+insert into public.wards (slug, title, description, ward_date, video_url, published) values
+  ('ward-future-test', 'ورد للمستقبل', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 1, 'https://example.com/future', true);
+insert into public.wards (slug, title, description, ward_date, video_url, published) values
+  ('ward-admin-test', 'إنشاء إداري للاختبار', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 2, 'https://example.com/admin', false);
+select throws_ok($$insert into public.wards (slug, title, description, ward_date, video_url, published) values (repeat('a', 41), 'ورد طويل', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 3, 'https://example.com/long-slug', false)$$, '23514', null, 'ward slug longer than 40 characters is rejected');
+select throws_ok($$insert into public.wards (slug, title, description, ward_date, video_url, published) values ('ab', 'ورد قصير', 'وصف تجريبي.', (now() at time zone 'Asia/Amman')::date + 3, 'https://example.com/short-slug', false)$$, '23514', null, 'ward slug shorter than 3 characters is rejected');
+select is((select count(*)::int from public.wards where slug = 'ward-admin-test'), 1, 'admin creates an unpublished ward');
+update public.wards set published = true where slug = 'ward-admin-test';
+select is((select published from public.wards where slug = 'ward-admin-test'), true, 'admin publishes a ward');
+select is((select count(*)::int from public.wards where slug = 'ward-future-test' and published), 1, 'admin can read a published future ward');
 insert into public.habits (id, name_ar, approved) values ('quran', 'القرآن', true), ('leave_habit', 'عادة أتركها', true)
   on conflict (id) do update set approved = true;
 update public.habits set is_private = true where id = 'leave_habit';
@@ -58,6 +85,44 @@ select public.admin_set_member('bbbbbbbb-0000-0000-0000-000000000002', '11111111
 select throws_ok($$select public.admin_set_member('dddddddd-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', 'participant')$$, null, null, 'put a sister in a brothers group');
 insert into public.collective_goals (id, title_ar, unit_ar, target, daily_cap) values ('khatma', 'ختمة جماعية', 'صفحة', 100000, 40)
   on conflict (id) do update set active = true;
+reset role;
+
+-- Shared wards: anonymous access is limited to published content and final, privacy-safe stats.
+insert into public.ward_completions (ward_id, user_id, university)
+select 'ward-past-test', ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid,
+       case when i <= 10 then 'جامعة عمان الأهلية' else 'جامعة جرش' end
+from generate_series(1, 11) as i;
+insert into public.ward_completions (ward_id, user_id, university)
+values ('ward-local-preview', 'bbbbbbbb-0000-0000-0000-000000000002', 'الجامعة الأردنية');
+
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select is((select count(*)::int from public.wards where slug = 'ward-local-preview'), 1, 'anon reads a published ward');
+select is((select count(*)::int from public.wards where slug = 'ward-past-test'), 1, 'anon reads a published past ward');
+select is((select count(*)::int from public.wards where slug = 'ward-draft-test'), 0, 'anon cannot read a draft ward');
+select is((select count(*)::int from public.wards where slug = 'ward-future-test'), 0, 'anon cannot read a published ward dated tomorrow');
+select is((select count(*)::int from public.ward_stats('ward-local-preview')), 0, 'anon cannot see same-day stats before completing');
+select is((select count(*)::int from public.ward_stats('ward-past-test')), 1, 'anon sees final stats after the ward day');
+select is((select total::int from public.ward_stats('ward-past-test')), 11, 'total includes completions from hidden university groups');
+select is((select jsonb_array_length(universities) from public.ward_stats('ward-past-test')), 1, 'university groups under ten are hidden');
+select is((select (universities->0->>'count')::int from public.ward_stats('ward-past-test')), 10, 'eligible university group is shown');
+select throws_ok($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', 'bbbbbbbb-0000-0000-0000-000000000002', 'الجامعة الأردنية')$$, null, null, 'anon cannot complete a ward');
+reset role;
+
+-- A signed-in user without a profile can complete; only their own completion row is readable.
+select pg_temp.as_user('ffffffff-0000-0000-0000-000000000001');
+select is((select count(*)::int from public.ward_completions where ward_id = 'ward-local-preview'), 0, 'new user cannot read another completion');
+select is((select count(*)::int from public.wards where slug = 'ward-future-test'), 0, 'participant cannot read a published future ward');
+select is((select count(*)::int from public.ward_stats('ward-local-preview')), 0, 'incomplete user cannot see today ward stats');
+select throws_ok($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', 'ffffffff-0000-0000-0000-000000000001', 'جامعة الأردن')$$, '23514', null, 'university outside the allowlist is rejected');
+insert into public.ward_completions (ward_id, user_id, university)
+values ('ward-local-preview', 'ffffffff-0000-0000-0000-000000000001', null);
+select is((select count(*)::int from public.ward_completions where ward_id = 'ward-local-preview' and user_id = 'ffffffff-0000-0000-0000-000000000001' and university is null), 1, 'NULL university is accepted');
+select is((select count(*)::int from public.ward_completions where ward_id = 'ward-local-preview'), 1, 'new user reads own completion only');
+select is((select total::int from public.ward_stats('ward-local-preview')), 2, 'completer sees same-day total');
+select throws_ok($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-local-preview', 'bbbbbbbb-0000-0000-0000-000000000002', 'الجامعة الأردنية')$$, null, null, 'user cannot complete on behalf of another');
+select throws_ok($$insert into public.ward_completions (ward_id, user_id, university) values ('ward-past-test', 'ffffffff-0000-0000-0000-000000000001', 'الجامعة الأردنية')$$, null, null, 'user cannot complete after the ward day');
+select throws_ok($$update public.ward_completions set university = 'جامعة اليرموك' where ward_id = 'ward-local-preview'$$, null, null, 'user cannot change a completion');
 reset role;
 
 -- 3) A logs today. Writing a week ago is refused. A cannot see B's logs.
@@ -105,6 +170,7 @@ select is_empty($$select * from public.group_race(current_date - 6)$$, 'group ra
 reset role;
 
 -- 6) Anonymous visitors get nothing.
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok($$select * from public.profiles$$, null, null, 'anon reads profiles');
 select throws_ok($$select * from public.daily_messages$$, null, null, 'anon reads messages');
@@ -185,7 +251,8 @@ select is_empty($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0
   union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.curriculum_done where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.khatma_plans where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
-  union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$,
+  union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+  union all select 1 from public.ward_completions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$,
   'account deletion removes all personal rows');
 
 -- 9) Every table in public has RLS on.

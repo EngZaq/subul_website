@@ -74,6 +74,14 @@ export function Privacy({ onBack, signedIn = false }: { onBack: () => void; sign
           </p>
         </section>
 
+        <section aria-labelledby="shared-ward" className="flex flex-col gap-2">
+          <h2 id="shared-ward" className="text-title text-ink">الورد المشترك</h2>
+          <p className="text-base text-pretty text-text">
+            لما تكبس &quot;أتممت الورد&quot; بنحفظ إنك أتممته، وجامعتك إذا اخترتها (اختياري). ما حدا بيشوف اسمك.
+            بيطلع بس العدد الكلي، وعدد كل جامعة فيها 10 أو أكثر. حذف الحساب بيمسح هاد كله.
+          </p>
+        </section>
+
         <section aria-labelledby="delete" className="flex flex-col gap-2">
           <h2 id="delete" className="text-title text-ink">حذف الحساب</h2>
           <p className="text-base text-pretty text-text">حذف الحساب بيمسح كل بياناته من عنا مرة وحدة، وما بيضل منها اشي.</p>
