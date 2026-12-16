@@ -46,13 +46,13 @@ export type Database = {
                   Relationships: []
                 },"curriculum_weeks": {
                   Row: {
-                    "approved": boolean,"ayah_from": number,"ayah_to": number,"challenge_advanced": string,"challenge_regular": string,"hadith_ref": string,"hadith_text": string,"review_question": string,"starts_on": string,"theme": string,"week_no": number
+                    "approved": boolean,"ayah_from": number,"ayah_to": number,"challenge_advanced": string,"challenge_advanced_f": string,"challenge_regular": string,"challenge_regular_f": string,"hadith_ref": string,"hadith_text": string,"review_question": string,"review_question_f": string,"starts_on": string,"theme": string,"week_no": number
                   }
                   Insert: {
-                    "approved"?: boolean,"ayah_from": number,"ayah_to": number,"challenge_advanced": string,"challenge_regular": string,"hadith_ref": string,"hadith_text": string,"review_question": string,"starts_on": string,"theme": string,"week_no": number
+                    "approved"?: boolean,"ayah_from": number,"ayah_to": number,"challenge_advanced": string,"challenge_advanced_f": string,"challenge_regular": string,"challenge_regular_f": string,"hadith_ref": string,"hadith_text": string,"review_question": string,"review_question_f": string,"starts_on": string,"theme": string,"week_no": number
                   }
                   Update: {
-                    "approved"?: boolean,"ayah_from"?: number,"ayah_to"?: number,"challenge_advanced"?: string,"challenge_regular"?: string,"hadith_ref"?: string,"hadith_text"?: string,"review_question"?: string,"starts_on"?: string,"theme"?: string,"week_no"?: number
+                    "approved"?: boolean,"ayah_from"?: number,"ayah_to"?: number,"challenge_advanced"?: string,"challenge_advanced_f"?: string,"challenge_regular"?: string,"challenge_regular_f"?: string,"hadith_ref"?: string,"hadith_text"?: string,"review_question"?: string,"review_question_f"?: string,"starts_on"?: string,"theme"?: string,"week_no"?: number
                   }
                   Relationships: []
                 },"kahf_verses": {
@@ -302,6 +302,20 @@ isOneToOne: false
                   }
                   Update: {
                     "approved"?: boolean,"body_f"?: string | null,"body_m"?: string,"key"?: string,"source"?: string | null
+                  }
+                  Relationships: [
+
+                  ]
+                },"stumble_messages": {
+                  Row: {
+                    "approved": boolean,"body_f": string,"body_m": string,"topic": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved"?: boolean,"body_f": string,"body_m": string,"topic": string
+                  }
+                  Update: {
+                    "approved"?: boolean,"body_f"?: string,"body_m"?: string,"topic"?: string
                   }
                   Relationships: [
 

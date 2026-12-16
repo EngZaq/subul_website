@@ -91,6 +91,15 @@ export function canStillLog(day: string, today: string, localHour: number): bool
 export const isReturn = (daysSinceLastLog: number) => daysSinceLastLog >= 4
 
 /**
+ * «إذا تعثّرت»: the return message shows first when someone opens the app after two or more whole days
+ * without logging anything. Someone who never logged counts from the day before they started.
+ */
+export function comesBackAfterAbsence(lastLogDay: string | null, startedOn: string, today: string): boolean {
+  const silentDays = lastLogDay ? daysBetween(lastLogDay, today) - 1 : daysBetween(startedOn, today)
+  return silentDays >= 2
+}
+
+/**
  * Current run of kept days, ending today or yesterday. Missing days do NOT reset what was built:
  * totalKept is what the garden shows; the run is only used to time celebrations.
  */

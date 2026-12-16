@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { finishOnboarding, signIn } from './support/auth'
+import { finishOnboarding, pastStumble, signIn } from './support/auth'
 
 test.use({ timezoneId: 'Asia/Amman' })
 
@@ -9,6 +9,7 @@ test('the week card shows the station, and «عملته» is saved for that week
   await expect(page).toHaveURL(/\/today$/)
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00+03:00')) // week 1
   await page.reload()
+  await pastStumble(page)
 
   const card = page.getByRole('region', { name: 'محطة الأسبوع' })
   await expect(card).toContainText('سورة الكهف، الآيات 1–8')
@@ -27,5 +28,6 @@ test('the week card shows the station, and «عملته» is saved for that week
   // Prove it is on the server: forget the device copy and reload.
   await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('keyval-store'); q.onsuccess = q.onerror = q.onblocked = () => r(null) }))
   await page.reload()
+  await pastStumble(page) // the device forgot it was shown today
   await expect(done).toHaveAttribute('aria-pressed', 'true')
 })

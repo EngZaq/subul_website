@@ -10,3 +10,6 @@ update public.public_texts set approved = true where key in ('welcome_principle'
 -- The curriculum and Al-Kahf show locally; in production only after review.
 update public.curriculum_weeks set approved = true;
 update public.kahf_verses set approved = true;
+
+-- The «إذا تعثّرت» messages show locally; in production only after review.
+update public.stumble_messages set approved = true;

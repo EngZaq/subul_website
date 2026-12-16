@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { codeFor, finishOnboarding, newEmail, signIn } from './support/auth'
+import { codeFor, finishOnboarding, newEmail, pastStumble, signIn } from './support/auth'
 
 /**
  * Brothers and sisters both use the app. A sister walks every screen (sign-in, onboarding, Today, with
@@ -115,6 +115,9 @@ test('a sister never sees masculine-only wording, from sign-in to Today', async 
   await collect(page, 'today: offline')
   await context.setOffline(false)
   await page.getByRole('button', { name: /^اليوم صعب؟/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'إذا تعثّرت' })).toBeVisible()
+  await collect(page, 'stumble')
+  await page.getByRole('button', { name: 'رجوع' }).click()
   await expect(page.getByText('يومك محفوظ')).toBeVisible()
   await collect(page, 'today: kept')
 
@@ -152,6 +155,7 @@ test.describe('monthly screens', () => {
 
     await page.clock.setFixedTime(new Date('2027-01-15T12:00:00+03:00')) // Shaban
     await page.reload()
+    await pastStumble(page, () => collect(page, 'stumble: return'))
     await open('مراجعة الأسبوع', 'مراجعة الأسبوع')
     await back()
     await open('حديقتي وتقدّمي', 'حديقتك وتقدّمك')
@@ -160,6 +164,7 @@ test.describe('monthly screens', () => {
 
     await page.clock.setFixedTime(new Date('2027-02-10T12:00:00+03:00')) // Ramadan
     await page.reload()
+    await pastStumble(page)
     await open('وضع رمضان', 'رمضان')
 
     const found = seen.flatMap(({ where, text }) => masculineWords(text).map((w) => `${where}: ${w}`))

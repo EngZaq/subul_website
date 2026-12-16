@@ -69,6 +69,9 @@ test('the hard-day link keeps the day at the minimum', async ({ page }) => {
   await signIn(page)
   await finishOnboarding(page)
   await page.getByRole('button', { name: 'اليوم صعب؟ خفّف للحد الأدنى' }).click()
+  // «إذا تعثّرت» opens first, with the fatigue message; back on Today the day is kept.
+  await expect(page).toHaveURL(/\/stumble$/)
+  await page.getByRole('button', { name: 'رجوع' }).click()
   await expect(page.getByText('يومك محفوظ')).toBeVisible()
   await expect(page.getByText('بالحد الأدنى، وهذا يكفي اليوم.')).toBeVisible()
   for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeChecked()

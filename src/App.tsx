@@ -6,6 +6,7 @@ import { useSession } from '@/features/auth/use-session'
 import { Today } from '@/features/today/Today'
 import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Privacy } from '@/features/privacy/Privacy'
+import { stumbleFirst } from '@/features/stumble/use-stumble'
 import { get, set } from 'idb-keyval'
 import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
@@ -14,6 +15,7 @@ import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, t
 const Welcome = lazy(() => import('@/features/welcome/Welcome').then((m) => ({ default: m.Welcome })))
 const SignIn = lazy(() => import('@/features/auth/SignIn').then((m) => ({ default: m.SignIn })))
 const Mentor = lazy(() => import('@/features/mentor/Mentor').then((m) => ({ default: m.Mentor })))
+const Stumble = lazy(() => import('@/features/stumble/Stumble').then((m) => ({ default: m.Stumble })))
 const Admin = lazy(() => import('@/features/admin/Admin').then((m) => ({ default: m.Admin })))
 
 type Loaded = { userId: string; profile: Profile | null; habits: MyHabit[]; catalog: CatalogHabit[] }
@@ -78,6 +80,7 @@ export function App() {
 
   // The path mirrors the screen; it never carries identifiers. /privacy is readable in every state.
   const onPrivacy = path === PATHS.privacy
+  const onStumble = path === PATHS.stumble
   const admin = Boolean(current?.profile?.role === 'admin')
   const mentor = Boolean(current?.profile?.role === 'mentor')
   const screen = session.status === 'loading'
@@ -101,8 +104,8 @@ export function App() {
     else if (screen === 'onboarding') navigate(PATHS.onboarding, { replace: true })
     else if (screen === 'admin') navigate(PATHS.admin, { replace: true })
     else if (screen === 'mentor') navigate(PATHS.mentor, { replace: true })
-    else if (screen === 'today') navigate(PATHS.today, { replace: true })
-  }, [screen, onPrivacy])
+    else if (screen === 'today' && !onStumble) navigate(PATHS.today, { replace: true })
+  }, [screen, onPrivacy, onStumble])
 
   if (onPrivacy)
     return (
@@ -173,6 +176,12 @@ export function App() {
       </Suspense>
     )
   }
+  if (onStumble)
+    return (
+      <Suspense fallback={<Splash stage="account" />}>
+        <Stumble gender={current.profile.gender} first={stumbleFirst()} onBack={() => back(PATHS.today)} />
+      </Suspense>
+    )
   return (
     <Today
       userId={userId}

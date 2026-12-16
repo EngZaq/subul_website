@@ -129,6 +129,22 @@ update public.public_texts set source = 'checked' where key = 'subul_letter';
 reset role;
 select pg_temp.expect_count($$select 1 from public.public_texts where key = 'subul_letter' and source = 'checked'$$, 1, 'admin edits a pending public text');
 
+-- «إذا تعثّرت»: like public texts, approved rows only, and only admins write.
+update public.stumble_messages set approved = (topic = 'fatigue');
+set role anon;
+select pg_temp.expect_count($$select 1 from public.stumble_messages$$, 1, 'anon reads approved stumble messages only');
+reset role;
+select pg_temp.as_user(:B);
+select pg_temp.expect_count($$select 1 from public.stumble_messages where topic = 'fatigue'$$, 1, 'participant reads approved stumble messages only');
+select pg_temp.expect_fail($$insert into public.stumble_messages (topic, body_m, body_f, approved) values ('fajr', 'x', 'x', true)$$, 'participant writes a stumble message');
+update public.stumble_messages set approved = true where topic = 'return'; -- RLS: matches no row
+reset role;
+select pg_temp.expect_count($$select 1 from public.stumble_messages where approved$$, 1, 'participant approves a stumble message');
+select pg_temp.as_user(:AD);
+update public.stumble_messages set approved = true where topic = 'return';
+reset role;
+select pg_temp.expect_count($$select 1 from public.stumble_messages where approved$$, 2, 'admin approves a stumble message');
+
 -- 7) Small crowds stay anonymous: the Fajr share is hidden under 30 people.
 select pg_temp.as_user(:A);
 do $$ begin

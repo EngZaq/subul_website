@@ -56,3 +56,17 @@ export async function finishOnboarding(page: Page, { name = 'زيد', sister = f
     if (await stayHere.isVisible()) await stayHere.click()
   })
 }
+
+/**
+ * Opening Today after two or more silent days shows «إذا تعثّرت» first. Waits for whichever screen
+ * comes, runs `onStumble` there (e.g. to collect its text), and goes back to Today.
+ */
+export async function pastStumble(page: Page, onStumble?: () => Promise<void>) {
+  const stumble = page.getByRole('heading', { level: 1, name: 'إذا تعثّرت' })
+  const today = page.getByRole('heading', { name: 'عاداتك' })
+  await expect(stumble.or(today)).toBeVisible()
+  if (!(await stumble.isVisible())) return
+  await onStumble?.()
+  await page.getByRole('button', { name: 'رجوع' }).click()
+  await expect(today).toBeVisible()
+}

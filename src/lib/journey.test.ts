@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canOpenNewHabit, canStillLog, daysToRamadan, gardenStage, isDayKept, isReturn, journeyDay,
+  canOpenNewHabit, canStillLog, comesBackAfterAbsence, daysToRamadan, gardenStage, isDayKept, isReturn, journeyDay,
   keptStats, khatmaPagesPerDay, khatmaTargetDays, isFirstRamadanNight, milestoneReached, monthOf, nudgeFor, suggestHabits, weeklySuggestion,
 } from './journey'
 
@@ -126,5 +126,18 @@ describe('onboarding suggestion', () => {
   it('respects the cap', () => {
     expect(suggestHabits([p('a', -1, 1), p('b', -1, 2)], 1)).toEqual([{ habitId: 'a', level: 0 }])
     expect(suggestHabits([p('a', -1, 1)], 0)).toEqual([])
+  })
+})
+
+describe('return message after absence', () => {
+  it('shows after two or more whole days without logging', () => {
+    expect(comesBackAfterAbsence('2026-12-20', '2026-12-01', '2026-12-22')).toBe(false) // missed one day
+    expect(comesBackAfterAbsence('2026-12-20', '2026-12-01', '2026-12-23')).toBe(true) // missed two
+    expect(comesBackAfterAbsence('2026-12-21', '2026-12-01', '2026-12-22')).toBe(false)
+  })
+  it('counts from the start for someone who never logged', () => {
+    expect(comesBackAfterAbsence(null, '2026-12-22', '2026-12-22')).toBe(false)
+    expect(comesBackAfterAbsence(null, '2026-12-21', '2026-12-22')).toBe(false)
+    expect(comesBackAfterAbsence(null, '2026-12-20', '2026-12-22')).toBe(true)
   })
 })

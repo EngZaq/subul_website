@@ -3,7 +3,7 @@
 -- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(54);
 
 -- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
 -- whatever the local seed did.
@@ -124,6 +124,22 @@ select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
 update public.public_texts set source = 'checked' where key = 'subul_letter';
 reset role;
 select is((select source from public.public_texts where key = 'subul_letter'), 'checked', 'admin edits a pending public text');
+
+-- «إذا تعثّرت»: like public texts, approved rows only, and only admins write.
+update public.stumble_messages set approved = (topic = 'fatigue');
+set local role anon;
+select is((select array_agg(topic) from public.stumble_messages), array['fatigue'], 'anon reads approved stumble messages only');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select is((select count(*) from public.stumble_messages)::int, 1, 'participant reads approved stumble messages only');
+select throws_ok($$insert into public.stumble_messages (topic, body_m, body_f, approved) values ('fajr', 'x', 'x', true)$$, null, null, 'participant writes a stumble message');
+update public.stumble_messages set approved = true where topic = 'return'; -- RLS: matches no row
+reset role;
+select is((select approved from public.stumble_messages where topic = 'return'), false, 'participant approves a stumble message');
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+update public.stumble_messages set approved = true where topic = 'return';
+reset role;
+select is((select count(*) from public.stumble_messages where approved)::int, 2, 'admin approves a stumble message');
 
 -- 7) Small crowds stay anonymous: the Fajr share is hidden under 30 people.
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');

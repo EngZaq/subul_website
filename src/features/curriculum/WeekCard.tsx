@@ -1,11 +1,13 @@
 import { Check } from 'lucide-react'
 import { ErrorNote } from '@/components/screen'
 import { Button } from '@/components/ui/button'
+import type { Gender } from '@/lib/data'
+import { g } from '@/lib/gender'
 import { useWeek } from './use-week'
 
 const link = 'flex min-h-12 items-center self-start rounded-input text-sm text-sky-strong underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong'
 
-export function WeekCard({ userId, today }: { userId: string; today: string }) {
+export function WeekCard({ userId, today, gender }: { userId: string; today: string; gender: Gender }) {
   const { state, failed, retry, toggle } = useWeek(userId, today)
 
   if (failed)
@@ -54,8 +56,8 @@ export function WeekCard({ userId, today }: { userId: string; today: string }) {
 
       <div className="rounded-input bg-gold-soft p-3">
         <h3 className="text-sm text-muted">تحدّي الأسبوع</h3>
-        <p className="text-base text-text">{week.challengeRegular}</p>
-        <p className="text-sm text-muted">المتقدّم: {week.challengeAdvanced}</p>
+        <p className="text-base text-text">{g(gender, ...week.challengeRegular)}</p>
+        <p className="text-sm text-muted">المتقدّم: {g(gender, ...week.challengeAdvanced)}</p>
       </div>
       <Button size="lg" variant={done ? 'default' : 'outline'} aria-pressed={done} onClick={() => void toggle()}>
         {done && <Check aria-hidden />}

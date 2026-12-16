@@ -5,10 +5,12 @@ import { Screen } from '@/components/screen'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
 import {
-  PRAYERS, getDailyMessage, type CatalogHabit, type DailyMessage, type MyHabit, type Prayer, type PrayerStatus, type Profile,
+  PRAYERS, getDailyMessage, getLastLogDayBefore, type CatalogHabit, type DailyMessage, type MyHabit, type Prayer, type PrayerStatus, type Profile,
 } from '@/lib/data'
 import { WeekCard } from '@/features/curriculum/WeekCard'
-import { canStillLog, daysToRamadan, isDayKept, journeyDay, monthOf } from '@/lib/journey'
+import { openStumble, useStumbleMessages } from '@/features/stumble/use-stumble'
+import { get, set } from 'idb-keyval'
+import { canStillLog, comesBackAfterAbsence, daysToRamadan, isDayKept, journeyDay, monthOf } from '@/lib/journey'
 import { formatTime, placeFor, prayerTimes, requestPlace, type Place } from '@/lib/prayer-times'
 import { addDays, localDay, localHour } from '@/lib/time'
 import { g } from '@/lib/gender'
@@ -45,6 +47,10 @@ export function Today({
   const [shaban, setShaban] = useState(false)
   const [ramadan, setRamadan] = useState(false)
   const [pushState, setPushState] = useState<'idle' | 'enabled' | 'denied' | 'unsupported'>('idle')
+  const stumble = useStumbleMessages()
+  const hasStumble = (topic: 'fatigue' | 'return') => Boolean(stumble.messages?.some((m) => m.topic === topic))
+  // Coming back after days away: the «إذا تعثّرت» return message shows before any numbers, once a day.
+  const [absenceChecked, setAbsenceChecked] = useState(false)
 
   const day = viewing === 'today' ? today : yesterday
   const canLogYesterday = started <= yesterday && canStillLog(yesterday, today, localHour(tz))
@@ -60,6 +66,35 @@ export function Today({
   const kept = entry ? isDayKept(activeIds, entry.habits) : false
   const left = entry ? activeIds.filter((id) => entry.habits[id] === undefined).length : activeIds.length
   const journey = journeyDay(started, today)
+
+  useEffect(() => {
+    if (absenceChecked || !entries || !stumble.messages) return
+    let alive = true
+    const shownKey = `u:${userId}:stumble-return:${today}`
+    const loggedHere = [yesterday, today].some((d) => {
+      const e = entries[d]
+      return e && (e.hardDay || Object.keys(e.prayers).length > 0 || Object.keys(e.habits).length > 0)
+    })
+    void (async () => {
+      try {
+        if (!loggedHere && hasStumble('return') && !(await get(shownKey))) {
+          const last = await getLastLogDayBefore(today)
+          if (alive && comesBackAfterAbsence(last, started, today)) {
+            await set(shownKey, true)
+            openStumble('return')
+            return
+          }
+        }
+      } catch {
+        // Offline or a failed read: carry on to today as usual.
+      }
+      if (alive) setAbsenceChecked(true)
+    })()
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once the day's entries and messages are in
+  }, [entries, stumble.messages, absenceChecked])
 
   async function log(ops: Op[]) {
     tap()
@@ -149,7 +184,7 @@ export function Today({
         {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
       </header>
 
-      {!entry ? (
+      {!entry || (!absenceChecked && !stumble.failed) ? (
         <TodaySkeleton />
       ) : (
         <div className="flex flex-col gap-6 pt-6 pb-4">
@@ -187,11 +222,14 @@ export function Today({
             </ul>
           </section>
 
-          {viewing === 'today' && <WeekCard userId={userId} today={today} />}
+          {viewing === 'today' && <WeekCard userId={userId} today={today} gender={profile.gender} />}
 
           <div className="flex flex-col items-start gap-1">
             {!kept && !entry.hardDay && (
-              <button type="button" onClick={() => log(hardDayOps(day, activeIds, entry))}
+              <button type="button" onClick={async () => {
+                await log(hardDayOps(day, activeIds, entry))
+                if (hasStumble('fatigue')) openStumble('fatigue')
+              }}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
                 {g(profile.gender, 'اليوم صعب؟ خفّف للحد الأدنى', 'اليوم صعب؟ خفّفي للحد الأدنى')}
               </button>
@@ -200,6 +238,12 @@ export function Today({
               <button type="button" onClick={() => { setViewing('yesterday'); setCelebrate(false) }}
                 className="min-h-12 rounded-input text-sm text-muted underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
                 تسجيل أمس (لحد الظهر)
+              </button>
+            )}
+            {viewing === 'today' && (stumble.messages?.length ?? 0) > 0 && (
+              <button type="button" onClick={() => openStumble()}
+                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                إذا تعثّرت
               </button>
             )}
             {viewing === 'today' && (

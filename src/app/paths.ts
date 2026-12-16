@@ -5,6 +5,7 @@ export const PATHS = {
   privacy: '/privacy',
   onboarding: '/onboarding',
   today: '/today',
+  stumble: '/stumble', // «إذا تعثّرت»
   mentor: '/mentor',
   admin: '/admin',
 } as const

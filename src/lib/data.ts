@@ -530,9 +530,10 @@ export interface CurriculumWeek {
   theme: string
   hadithRef: string
   hadithText: string
-  challengeRegular: string
-  challengeAdvanced: string
-  reviewQuestion: string
+  /** Each pair is [masculine, feminine]; pick with g(). */
+  challengeRegular: [string, string]
+  challengeAdvanced: [string, string]
+  reviewQuestion: [string, string]
 }
 
 /** The approved week that contains `day`, or null (before the start, after the end, or pending review). */
@@ -553,9 +554,9 @@ export async function getCurriculumWeek(day: string): Promise<CurriculumWeek | n
     theme: row.theme,
     hadithRef: row.hadith_ref,
     hadithText: row.hadith_text,
-    challengeRegular: row.challenge_regular,
-    challengeAdvanced: row.challenge_advanced,
-    reviewQuestion: row.review_question,
+    challengeRegular: [row.challenge_regular, row.challenge_regular_f],
+    challengeAdvanced: [row.challenge_advanced, row.challenge_advanced_f],
+    reviewQuestion: [row.review_question, row.review_question_f],
   }
 }
 
@@ -589,4 +590,33 @@ export async function saveWeekDone(userId: string, weekNo: number, done: boolean
       ? await supabase.from('curriculum_done').upsert({ user_id: userId, week_no: weekNo })
       : await supabase.from('curriculum_done').delete().match({ user_id: userId, week_no: weekNo }),
   )
+}
+
+export const STUMBLE_TOPICS = ['fatigue', 'guilt', 'quran_break', 'fajr', 'return', 'after_ramadan'] as const
+export type StumbleTopic = (typeof STUMBLE_TOPICS)[number]
+
+export interface StumbleMessage {
+  topic: StumbleTopic
+  m: string
+  f: string
+}
+
+/** The approved «إذا تعثّرت» messages, in the plan's order. Unapproved ones are hidden by RLS. */
+export async function getStumbleMessages(): Promise<StumbleMessage[]> {
+  const rows = check<{ topic: string; body_m: string; body_f: string }[]>(
+    await supabase.from('stumble_messages').select('topic, body_m, body_f').eq('approved', true),
+  )
+  return STUMBLE_TOPICS.flatMap((topic) => {
+    const row = rows.find((r) => r.topic === topic)
+    return row ? [{ topic, m: row.body_m, f: row.body_f }] : []
+  })
+}
+
+/** The last day before `today` on which I logged anything (a prayer, a habit or a hard day), or null. */
+export async function getLastLogDayBefore(today: string): Promise<string | null> {
+  const latest = (table: 'prayer_logs' | 'habit_logs' | 'day_logs') =>
+    supabase.from(table).select('day').lt('day', today).order('day', { ascending: false }).limit(1)
+  const results = await Promise.all([latest('prayer_logs'), latest('habit_logs'), latest('day_logs')])
+  const days = results.flatMap((r) => check<{ day: string }[]>(r).map((row) => row.day))
+  return days.sort().at(-1) ?? null
 }

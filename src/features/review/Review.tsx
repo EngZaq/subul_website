@@ -93,13 +93,13 @@ export function Review({
   useEffect(() => {
     let alive = true
     getCurriculumWeek(today).then(
-      (week) => alive && setQuestion(week?.reviewQuestion ?? ''),
+      (week) => alive && setQuestion(week ? g(gender, ...week.reviewQuestion) : ''),
       () => {},
     )
     return () => {
       alive = false
     }
-  }, [today])
+  }, [today, gender])
 
   async function save() {
     setSaving(true)
