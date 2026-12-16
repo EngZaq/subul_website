@@ -46,8 +46,8 @@ export function WeekCard({ userId, today, gender }: { userId: string; today: str
         done ? 'border-transparent bg-gold-soft' : 'border-line bg-surface')}>
         <div className="flex flex-1 flex-col gap-0.5">
           <h3 className="text-sm text-muted">تحدّي الأسبوع</h3>
-          <p className="text-base text-text">{g(gender, ...week.challengeRegular)}</p>
-          <p className="text-sm text-muted">المتقدّم: {g(gender, ...week.challengeAdvanced)}</p>
+          <p className="text-base text-text">{g(gender, week.challengeRegular.m, week.challengeRegular.f)}</p>
+          <p className="text-sm text-muted">المتقدّم: {g(gender, week.challengeAdvanced.m, week.challengeAdvanced.f)}</p>
         </div>
         <button type="button" aria-pressed={done} onClick={() => { navigator.vibrate?.(10); void toggle() }}
           className="flex min-h-12 shrink-0 flex-col items-center justify-center gap-1 rounded-input px-1 text-xs text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">

@@ -177,8 +177,8 @@ export function Shaban({
             {week && (
               <section className="rounded-card bg-gold-soft p-4">
                 <h2 className="text-title text-ink">تحدّي الأسبوع</h2>
-                <p className="text-base text-text">{week.challengeRegular}</p>
-                <p className="text-sm text-muted">المتقدّم: {week.challengeAdvanced}</p>
+                <p className="text-base text-text">{g(gender, week.challengeRegular.m, week.challengeRegular.f)}</p>
+                <p className="text-sm text-muted">المتقدّم: {g(gender, week.challengeAdvanced.m, week.challengeAdvanced.f)}</p>
               </section>
             )}
 

@@ -523,6 +523,11 @@ export async function deleteMyAccount(): Promise<void> {
   await supabase.auth.signOut({ scope: 'local' })
 }
 
+export interface Gendered {
+  m: string
+  f: string
+}
+
 export interface CurriculumWeek {
   weekNo: number
   ayahFrom: number
@@ -530,10 +535,10 @@ export interface CurriculumWeek {
   theme: string
   hadithRef: string
   hadithText: string
-  /** Each pair is [masculine, feminine]; pick with g(). */
-  challengeRegular: [string, string]
-  challengeAdvanced: [string, string]
-  reviewQuestion: [string, string]
+  /** Masculine and feminine forms; pick with g(gender, x.m, x.f). An object, so JSX cannot render it raw. */
+  challengeRegular: Gendered
+  challengeAdvanced: Gendered
+  reviewQuestion: Gendered
 }
 
 /** The approved week that contains `day`, or null (before the start, after the end, or pending review). */
@@ -554,9 +559,9 @@ export async function getCurriculumWeek(day: string): Promise<CurriculumWeek | n
     theme: row.theme,
     hadithRef: row.hadith_ref,
     hadithText: row.hadith_text,
-    challengeRegular: [row.challenge_regular, row.challenge_regular_f],
-    challengeAdvanced: [row.challenge_advanced, row.challenge_advanced_f],
-    reviewQuestion: [row.review_question, row.review_question_f],
+    challengeRegular: { m: row.challenge_regular, f: row.challenge_regular_f },
+    challengeAdvanced: { m: row.challenge_advanced, f: row.challenge_advanced_f },
+    reviewQuestion: { m: row.review_question, f: row.review_question_f },
   }
 }
 

@@ -99,7 +99,7 @@ export function Review({
   useEffect(() => {
     let alive = true
     getCurriculumWeek(today).then(
-      (week) => alive && setQuestion(week ? g(gender, ...week.reviewQuestion) : ''),
+      (week) => alive && setQuestion(week ? g(gender, week.reviewQuestion.m, week.reviewQuestion.f) : ''),
       () => {},
     )
     return () => {
