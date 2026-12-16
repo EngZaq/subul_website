@@ -3,7 +3,7 @@
 -- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(39);
 
 -- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
 -- whatever the local seed did.
@@ -138,17 +138,11 @@ select is_empty($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0
   union all select 1 from public.journal_entries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.push_subscriptions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.reminder_deliveries where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
-  union all select 1 from public.quran_read_positions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.khatma_plans where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$,
   'account deletion removes all personal rows');
 
--- 9) M7 Quran content is complete and approved.
-select is((select count(*)::integer from public.quran_surahs), 114, '114 Quran surahs are available');
-select is((select count(*)::integer from public.quran_verses), 6236, '6236 Quran verses are available');
-select is_empty($$select 1 from public.quran_verses where approved = false$$, 'all Quran verses are approved');
-
--- 10) Every table in public has RLS on.
+-- 9) Every table in public has RLS on.
 select is_empty($$select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity$$, 'RLS is on for every public table');
 

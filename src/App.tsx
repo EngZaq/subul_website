@@ -107,6 +107,7 @@ export function App() {
   if (onPrivacy)
     return (
       <Privacy
+        signedIn={Boolean(userId)}
         onBack={() =>
           back(
             current?.profile?.role === 'admin'

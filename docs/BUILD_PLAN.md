@@ -38,8 +38,7 @@ Web push (VAPID, `jsr:@negrel/webpush`, subscriptions in `push_subscriptions`) v
 anchored to their chosen prayer; gentle push at 2 quiet days; daily count for the WhatsApp channel.
 
 ## M7 — Sha'ban features
-Collective goal, «سبق المفرّدون», group race, weekly challenge + story, dua-for-a-brother prompt,
-Quran page in-app (Tanzil Uthmani text, verbatim, credited) with auto-logging.
+Collective goal, «سبق المفرّدون», group race, weekly challenge + story, dua-for-a-brother prompt.
 
 ## M8 — Ramadan mode
 Khatma planner, last ten nights, fruiting garden, letter to self opens on the first night.

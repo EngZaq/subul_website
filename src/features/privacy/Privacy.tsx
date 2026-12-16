@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
+import { DeleteAccount } from './delete-account'
 
 /**
  * What we collect and why, in plain words (docs/PRODUCT.md, "Privacy"). Readable signed in or out,
@@ -16,7 +17,7 @@ function Item({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-export function Privacy({ onBack }: { onBack: () => void }) {
+export function Privacy({ onBack, signedIn = false }: { onBack: () => void; signedIn?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
 
@@ -76,6 +77,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         <section aria-labelledby="delete" className="flex flex-col gap-2">
           <h2 id="delete" className="text-title text-ink">حذف الحساب</h2>
           <p className="text-base text-pretty text-text">حذف الحساب بيمسح كل بياناته من عنا مرة وحدة، وما بيضل منها اشي.</p>
+          {signedIn && <DeleteAccount />}
         </section>
       </div>
     </Screen>

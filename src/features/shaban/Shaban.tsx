@@ -8,14 +8,8 @@ import {
   getFajrAheadShare,
   getGroupRace,
   getPublicText,
-  getQuranPosition,
-  getQuranSurahs,
-  getQuranVerses,
-  saveQuranProgress,
   type CollectiveGoalView,
   type GroupRaceRow,
-  type QuranSurah,
-  type QuranVerse,
 } from '@/lib/data'
 import { addDays, localDay } from '@/lib/time'
 
@@ -41,10 +35,6 @@ export function Shaban({
   const [race, setRace] = useState<GroupRaceRow[]>([])
   const [challenge, setChallenge] = useState('')
   const [dua, setDua] = useState('')
-  const [surahs, setSurahs] = useState<QuranSurah[]>([])
-  const [surahNumber, setSurahNumber] = useState(1)
-  const [verses, setVerses] = useState<QuranVerse[]>([])
-  const [position, setPosition] = useState(1)
   const [contribution, setContribution] = useState(1)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -56,13 +46,12 @@ export function Shaban({
       setLoading(true)
       setError('')
       try {
-        const [goalData, share, raceData, challengeText, duaText, surahData] = await Promise.all([
+        const [goalData, share, raceData, challengeText, duaText] = await Promise.all([
           getCollectiveGoal('khatma', today),
           getFajrAheadShare(today),
           getGroupRace(mondayOf(today)),
           getPublicText('shaban_challenge'),
           getPublicText('dua_for_member'),
-          getQuranSurahs(),
         ])
         if (!alive) return
         setGoal(goalData)
@@ -70,7 +59,6 @@ export function Shaban({
         setRace(raceData)
         setChallenge(challengeText?.[gender === 'male' ? 'm' : 'f'] ?? challengeText?.m ?? '')
         setDua(duaText?.[gender === 'male' ? 'm' : 'f'] ?? duaText?.m ?? '')
-        setSurahs(surahData)
       } catch {
         if (alive) setError('ما قدرنا نجيب ميزات الشهر. جرّب كمان مرة.')
       } finally {
@@ -82,27 +70,6 @@ export function Shaban({
     }
   }, [gender, today])
 
-  useEffect(() => {
-    let alive = true
-    void (async () => {
-      try {
-        const [rows, saved] = await Promise.all([
-          getQuranVerses(surahNumber),
-          getQuranPosition(userId, surahNumber),
-        ])
-        if (!alive) return
-        setVerses(rows)
-        setPosition(saved)
-      } catch {
-        if (alive) setError('ما قدرنا نجيب نص السورة.')
-      }
-    })()
-    return () => {
-      alive = false
-    }
-  }, [surahNumber, userId])
-
-  const selectedSurah = surahs.find((surah) => surah.number === surahNumber)
   const goalPercent = useMemo(
     () => goal?.target ? Math.min(100, Math.round((goal.total / goal.target) * 100)) : 0,
     [goal],
@@ -119,21 +86,6 @@ export function Shaban({
       setGoal({ ...goal, contributedToday: goal.contributedToday + amount, total: goal.total + amount })
     } catch {
       setError('وصلت للحد اليومي أو ما قدرنا نحفظ المساهمة.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function markVerse() {
-    if (!selectedSurah) return
-    setSaving(true)
-    setError('')
-    try {
-      const next = Math.min(selectedSurah.versesCount, position + 1)
-      await saveQuranProgress(userId, today, surahNumber, next, selectedSurah.versesCount)
-      setPosition(next)
-    } catch {
-      setError('ما قدرنا نحفظ تقدّم القراءة.')
     } finally {
       setSaving(false)
     }
@@ -233,48 +185,6 @@ export function Shaban({
               </section>
             )}
 
-            <section className="flex flex-col gap-3" aria-labelledby="quran-title">
-              <h2 id="quran-title" className="text-title text-ink">القرآن</h2>
-              <label className="flex flex-col gap-2 text-sm text-muted">
-                السورة
-                <select
-                  value={surahNumber}
-                  onChange={(event) => setSurahNumber(Number(event.target.value))}
-                  className="min-h-12 rounded-input border border-line bg-surface px-3 text-base text-text outline-none focus-visible:ring-2 focus-visible:ring-sky-strong"
-                >
-                  {surahs.map((surah) => (
-                    <option key={surah.number} value={surah.number}>{surah.number}. {surah.name}</option>
-                  ))}
-                </select>
-              </label>
-              {selectedSurah && (
-                <article className="flex max-h-[34rem] flex-col gap-4 overflow-y-auto rounded-card border border-line bg-surface p-4">
-                  {verses.map((verse) => (
-                    <p
-                      key={verse.verseNumber}
-                      className={verse.verseNumber === position ? 'font-quote text-title leading-[2] text-ink' : 'font-quote text-title leading-[2] text-text'}
-                    >
-                      {verse.text}
-                      <span className="num ms-2 text-sm text-muted">{verse.verseNumber}</span>
-                    </p>
-                  ))}
-                </article>
-              )}
-              {selectedSurah && (
-                <p className="text-sm text-muted">
-                  تقدّمت عند الآية <span className="num">{position}</span> من <span className="num">{selectedSurah.versesCount}</span>.
-                </p>
-              )}
-              <Button type="button" size="lg" onClick={() => void markVerse()} disabled={saving || !selectedSurah || position >= (selectedSurah?.versesCount ?? 0)}>
-                <Check aria-hidden />
-                سجل الآية التالية
-              </Button>
-              <p className="text-xs text-muted">
-                النص من تنزيل Uthmani Project، منقولا حرفيا.
-                {' '}
-                <a href="https://tanzil.net/" target="_blank" rel="noreferrer" className="text-sky-strong underline">tanzil.net</a>
-              </p>
-            </section>
           </>
         )}
       </div>

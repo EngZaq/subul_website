@@ -416,74 +416,6 @@ export async function getGroupRace(weekStart: string): Promise<GroupRaceRow[]> {
   }))
 }
 
-export interface QuranSurah {
-  number: number
-  name: string
-  versesCount: number
-}
-
-export interface QuranVerse {
-  surahNumber: number
-  verseNumber: number
-  text: string
-}
-
-export async function getQuranSurahs(): Promise<QuranSurah[]> {
-  const rows = check<{ number: number; name_ar: string; verses_count: number }[]>(
-    await supabase.from('quran_surahs').select('number, name_ar, verses_count').order('number'),
-  )
-  return rows.map((row) => ({ number: row.number, name: row.name_ar, versesCount: row.verses_count }))
-}
-
-export async function getQuranVerses(surahNumber: number): Promise<QuranVerse[]> {
-  const rows = check<{ surah_number: number; verse_number: number; text_uthmani: string }[]>(
-    await supabase
-      .from('quran_verses')
-      .select('surah_number, verse_number, text_uthmani')
-      .eq('surah_number', surahNumber)
-      .order('verse_number'),
-  )
-  return rows.map((row) => ({
-    surahNumber: row.surah_number,
-    verseNumber: row.verse_number,
-    text: row.text_uthmani,
-  }))
-}
-
-export async function getQuranPosition(userId: string, surahNumber: number): Promise<number> {
-  const row = check<{ verse_number: number } | null>(
-    await supabase
-      .from('quran_read_positions')
-      .select('verse_number')
-      .eq('surah_number', surahNumber)
-      .maybeSingle(),
-  )
-  void userId
-  return row?.verse_number ?? 1
-}
-
-export async function saveQuranProgress(
-  userId: string,
-  day: string,
-  surahNumber: number,
-  verseNumber: number,
-  versesCount: number,
-): Promise<void> {
-  check(await supabase.from('quran_read_positions').upsert({
-    user_id: userId,
-    surah_number: surahNumber,
-    verse_number: verseNumber,
-  }))
-  if (verseNumber >= versesCount) {
-    check(await supabase.from('habit_logs').upsert({
-      user_id: userId,
-      day,
-      habit_id: 'quran',
-      level_done: 0,
-    }))
-  }
-}
-
 export interface KhatmaPlan {
   currentPage: number
   pagesPerDay: number
@@ -581,4 +513,11 @@ export async function getPublicText(
     await supabase.from('public_texts').select('body_m, body_f, source').eq('key', key).maybeSingle(),
   )
   return row ? { m: row.body_m, f: row.body_f, source: row.source } : null
+}
+
+/** Deletes the signed-in account and everything with it, then drops the local session. */
+export async function deleteMyAccount(): Promise<void> {
+  check(await supabase.rpc('delete_my_account'))
+  // The user no longer exists on the server, so only the local session is left to remove.
+  await supabase.auth.signOut({ scope: 'local' })
 }
