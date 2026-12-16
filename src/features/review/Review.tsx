@@ -48,6 +48,7 @@ export function Review({
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [saved, setSaved] = useState(false)
   const [question, setQuestion] = useState('')
   const [canAddHabit, setCanAddHabit] = useState(false)
@@ -81,7 +82,10 @@ export function Review({
           && canOpenNewHabit(monthOf(today), lastTwoWeeksKept),
         )
       } catch {
-        if (alive) setError('ما قدرنا نجيب مراجعة الأسبوع.')
+        if (alive) {
+          setError('ما قدرنا نجيب مراجعة الأسبوع.')
+          setLoadFailed(true)
+        }
       } finally {
         if (alive) setLoading(false)
       }
@@ -152,7 +156,16 @@ export function Review({
 
   return (
     <Screen
-      footer={!loading && (
+      footer={loading ? undefined : loadFailed ? (
+        // Without the week's numbers there is nothing to save: retry the load instead.
+        <Button type="button" size="lg" variant="outline" onClick={() => window.location.reload()}>
+          {g(gender, 'جرّب', 'جرّبي')} كمان مرة
+        </Button>
+      ) : saved ? (
+        <p role="status" className="flex min-h-14 items-center justify-center gap-2 rounded-input bg-growth-soft text-base text-growth">
+          <Check aria-hidden className="size-5" /> راجعت أسبوعك وحفظنا قرارك.
+        </p>
+      ) : (
         <Button type="button" size="lg" onClick={() => void save()} disabled={saving}>
           <Check aria-hidden />
           {saving ? 'عم نحفظ...' : error ? `${g(gender, 'جرّب', 'جرّبي')} كمان مرة` : g(gender, 'احفظ مراجعة الأسبوع', 'احفظي مراجعة الأسبوع')}
@@ -173,7 +186,7 @@ export function Review({
 
         {loading ? (
           <div aria-busy="true" aria-label="عم نحمّل المراجعة" className="h-72 animate-pulse rounded-card bg-surface" />
-        ) : (
+        ) : loadFailed ? null : (
           <>
             <ul className="divide-y divide-line border-y border-line">
               {habits.map((habit) => {
@@ -209,7 +222,7 @@ export function Review({
                             key={choice}
                             type="button"
                             aria-pressed={chosen === choice}
-                            onClick={() => setDecisions((current) => ({ ...current, [habit.habitId]: choice }))}
+                            onClick={() => { setSaved(false); setDecisions((current) => ({ ...current, [habit.habitId]: choice })) }}
                             className={cn(
                               'flex min-h-12 items-center justify-between gap-2 rounded-input border px-3 text-start text-base outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
                               chosen === choice ? 'border-ink text-ink' : 'border-muted/70 text-text',
@@ -254,7 +267,6 @@ export function Review({
               </section>
             )}
 
-            {saved && <p role="status" className="rounded-input bg-growth-soft px-4 py-3 text-sm text-growth">راجعت أسبوعك وحفظنا قرارك.</p>}
           </>
         )}
       </div>
