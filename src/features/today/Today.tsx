@@ -7,7 +7,7 @@ import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
 import {
   PRAYERS, getDailyMessage, type CatalogHabit, type DailyMessage, type MyHabit, type Prayer, type PrayerStatus, type Profile,
 } from '@/lib/data'
-import { canStillLog, daysToRamadan, isDayKept, journeyDay } from '@/lib/journey'
+import { canStillLog, daysToRamadan, isDayKept, journeyDay, monthOf } from '@/lib/journey'
 import { formatTime, placeFor, prayerTimes, requestPlace, type Place } from '@/lib/prayer-times'
 import { addDays, localDay, localHour } from '@/lib/time'
 import { g } from '@/lib/gender'
@@ -17,6 +17,7 @@ import { useDayLog, type SyncState } from './use-day-log'
 import { disablePush, enablePush, pushOptInAvailable } from '@/lib/push'
 const Review = lazy(() => import('@/features/review/Review').then((module) => ({ default: module.Review })))
 const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({ default: module.Garden })))
+const Shaban = lazy(() => import('@/features/shaban/Shaban').then((module) => ({ default: module.Shaban })))
 
 const EASE = [0.2, 0.8, 0.2, 1] as const
 const tap = () => navigator.vibrate?.(10)
@@ -39,6 +40,7 @@ export function Today({
   const [celebrate, setCelebrate] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [garden, setGarden] = useState(false)
+  const [shaban, setShaban] = useState(false)
   const [pushState, setPushState] = useState<'idle' | 'enabled' | 'denied' | 'unsupported'>('idle')
 
   const day = viewing === 'today' ? today : yesterday
@@ -88,6 +90,14 @@ export function Today({
     return (
       <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل حديقتك" className="flex-1" /></Screen>}>
         <Garden userId={userId} profile={profile} habits={habits} catalog={catalog} onBack={() => setGarden(false)} />
+      </Suspense>
+    )
+  }
+
+  if (shaban) {
+    return (
+      <Suspense fallback={<Screen><div aria-busy="true" aria-label="عم نحمّل ميزات شعبان" className="flex-1" /></Screen>}>
+        <Shaban userId={userId} timezone={tz} gender={profile.gender} onBack={() => setShaban(false)} />
       </Suspense>
     )
   }
@@ -179,6 +189,12 @@ export function Today({
               <button type="button" onClick={() => setGarden(true)}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
                 حديقتي وتقدّمي
+              </button>
+            )}
+            {viewing === 'today' && monthOf(today) !== 'before' && monthOf(today) !== 'rajab' && (
+              <button type="button" onClick={() => setShaban(true)}
+                className="min-h-12 rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
+                ميزات شعبان والقرآن
               </button>
             )}
             {viewing === 'today' && pushOptInAvailable() && pushState !== 'enabled' && (

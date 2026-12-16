@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  
+
   "public": {
           Tables: {
             "collective_goals": {
@@ -17,7 +17,7 @@ export type Database = {
                     "active"?: boolean,"daily_cap"?: number,"id"?: string,"target"?: number,"title_ar"?: string,"unit_ar"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"daily_messages": {
                   Row: {
@@ -31,7 +31,7 @@ export type Database = {
                     "approved"?: boolean,"body"?: string,"day_index"?: number,"source"?: string | null
                   }
                   Relationships: [
-                    
+
                   ]
                 },"day_logs": {
                   Row: {
@@ -157,7 +157,7 @@ isOneToOne: false
                     "approved"?: boolean,"id"?: string,"is_private"?: boolean,"name_ar"?: string,"sort"?: number
                   }
                   Relationships: [
-                    
+
                   ]
                 },"journal_entries": {
                   Row: {
@@ -231,7 +231,7 @@ isOneToOne: false
                     "approved"?: boolean,"body_f"?: string | null,"body_m"?: string,"key"?: string,"source"?: string | null
                   }
                   Relationships: [
-                    
+
                   ]
                 },"push_subscriptions": {
                   Row: {
@@ -251,6 +251,72 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"quran_read_positions": {
+                  Row: {
+                    "surah_number": number,"updated_at": string,"user_id": string,"verse_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "surah_number": number,"updated_at"?: string,"user_id": string,"verse_number": number
+                  }
+                  Update: {
+                    "surah_number"?: number,"updated_at"?: string,"user_id"?: string,"verse_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quran_read_positions_surah_number_fkey"
+      columns: ["surah_number"]
+isOneToOne: false
+      referencedRelation: "quran_surahs"
+      referencedColumns: ["number"]
+    },{
+      foreignKeyName: "quran_read_positions_surah_number_verse_number_fkey"
+      columns: ["surah_number","verse_number"]
+isOneToOne: false
+      referencedRelation: "quran_verses"
+      referencedColumns: ["surah_number","verse_number"]
+    },{
+      foreignKeyName: "quran_read_positions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quran_surahs": {
+                  Row: {
+                    "name_ar": string,"number": number,"verses_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "name_ar": string,"number": number,"verses_count": number
+                  }
+                  Update: {
+                    "name_ar"?: string,"number"?: number,"verses_count"?: number
+                  }
+                  Relationships: [
+
+                  ]
+                },"quran_verses": {
+                  Row: {
+                    "approved": boolean,"surah_number": number,"text_uthmani": string,"verse_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved"?: boolean,"surah_number": number,"text_uthmani": string,"verse_number": number
+                  }
+                  Update: {
+                    "approved"?: boolean,"surah_number"?: number,"text_uthmani"?: string,"verse_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quran_verses_surah_number_fkey"
+      columns: ["surah_number"]
+isOneToOne: false
+      referencedRelation: "quran_surahs"
+      referencedColumns: ["number"]
     }
                   ]
                 },"reminder_deliveries": {

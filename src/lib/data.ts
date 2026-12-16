@@ -341,6 +341,149 @@ export async function disablePushSubscription(endpoint: string): Promise<void> {
   check(await supabase.from('push_subscriptions').update({ enabled: false }).eq('endpoint', endpoint))
 }
 
+export interface CollectiveGoalView {
+  id: string
+  title: string
+  unit: string
+  target: number
+  dailyCap: number
+  total: number
+  contributedToday: number
+}
+
+export async function getCollectiveGoal(goalId: string, day: string): Promise<CollectiveGoalView | null> {
+  const goal = check<{ id: string; title_ar: string; unit_ar: string; target: number; daily_cap: number } | null>(
+    await supabase
+      .from('collective_goals')
+      .select('id, title_ar, unit_ar, target, daily_cap')
+      .eq('id', goalId)
+      .eq('active', true)
+      .maybeSingle(),
+  )
+  if (!goal) return null
+  const [{ data: totalData, error: totalError }, contribution] = await Promise.all([
+    supabase.rpc('goal_total', { p_goal: goalId }),
+    supabase.from('goal_contributions').select('amount').eq('goal_id', goalId).eq('day', day).maybeSingle(),
+  ])
+  if (totalError) throw new Error(totalError.message)
+  check(contribution)
+  return {
+    id: goal.id,
+    title: goal.title_ar,
+    unit: goal.unit_ar,
+    target: goal.target,
+    dailyCap: goal.daily_cap,
+    total: Number(totalData ?? 0),
+    contributedToday: contribution.data?.amount ?? 0,
+  }
+}
+
+export async function contributeToGoal(
+  userId: string,
+  goalId: string,
+  day: string,
+  amount: number,
+): Promise<void> {
+  check(await supabase.from('goal_contributions').upsert({
+    user_id: userId,
+    goal_id: goalId,
+    day,
+    amount,
+  }))
+}
+
+export async function getFajrAheadShare(day: string): Promise<number | null> {
+  const result = await supabase.rpc('fajr_ahead_share', { p_day: day })
+  check(result)
+  return result.data
+}
+
+export interface GroupRaceRow {
+  groupId: string
+  groupName: string
+  keptShare: number
+  isMine: boolean
+}
+
+export async function getGroupRace(weekStart: string): Promise<GroupRaceRow[]> {
+  const result = await supabase.rpc('group_race', { p_week_start: weekStart })
+  check(result)
+  return (result.data ?? []).map((row) => ({
+    groupId: row.group_id,
+    groupName: row.group_name,
+    keptShare: row.kept_share,
+    isMine: row.is_mine,
+  }))
+}
+
+export interface QuranSurah {
+  number: number
+  name: string
+  versesCount: number
+}
+
+export interface QuranVerse {
+  surahNumber: number
+  verseNumber: number
+  text: string
+}
+
+export async function getQuranSurahs(): Promise<QuranSurah[]> {
+  const rows = check<{ number: number; name_ar: string; verses_count: number }[]>(
+    await supabase.from('quran_surahs').select('number, name_ar, verses_count').order('number'),
+  )
+  return rows.map((row) => ({ number: row.number, name: row.name_ar, versesCount: row.verses_count }))
+}
+
+export async function getQuranVerses(surahNumber: number): Promise<QuranVerse[]> {
+  const rows = check<{ surah_number: number; verse_number: number; text_uthmani: string }[]>(
+    await supabase
+      .from('quran_verses')
+      .select('surah_number, verse_number, text_uthmani')
+      .eq('surah_number', surahNumber)
+      .order('verse_number'),
+  )
+  return rows.map((row) => ({
+    surahNumber: row.surah_number,
+    verseNumber: row.verse_number,
+    text: row.text_uthmani,
+  }))
+}
+
+export async function getQuranPosition(userId: string, surahNumber: number): Promise<number> {
+  const row = check<{ verse_number: number } | null>(
+    await supabase
+      .from('quran_read_positions')
+      .select('verse_number')
+      .eq('surah_number', surahNumber)
+      .maybeSingle(),
+  )
+  void userId
+  return row?.verse_number ?? 1
+}
+
+export async function saveQuranProgress(
+  userId: string,
+  day: string,
+  surahNumber: number,
+  verseNumber: number,
+  versesCount: number,
+): Promise<void> {
+  check(await supabase.from('quran_read_positions').upsert({
+    user_id: userId,
+    surah_number: surahNumber,
+    verse_number: verseNumber,
+  }))
+  if (verseNumber >= versesCount) {
+    check(await supabase.from('habit_logs').upsert({
+      user_id: userId,
+      day,
+      habit_id: 'quran',
+      level_done: 0,
+    }))
+  }
+}
+
 export async function saveLetterToSelf(userId: string, body: string): Promise<void> {
   check(await supabase.from('journal_entries').insert({ user_id: userId, kind: 'letter_to_self', body }))
 }
@@ -369,7 +512,9 @@ export interface PublicText {
  * An approved public text by key (welcome page, letter from Subul). Visitors can read these too.
  * Null when the reviewer has not approved it yet (RLS hides it): the screen then leaves that block out.
  */
-export async function getPublicText(key: 'welcome_principle' | 'subul_letter'): Promise<PublicText | null> {
+export async function getPublicText(
+  key: 'welcome_principle' | 'subul_letter' | 'shaban_challenge' | 'dua_for_member',
+): Promise<PublicText | null> {
   const row = check<{ body_m: string; body_f: string | null; source: string | null } | null>(
     await supabase.from('public_texts').select('body_m, body_f, source').eq('key', key).maybeSingle(),
   )
