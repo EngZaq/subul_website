@@ -34,7 +34,7 @@ Every `y` below is the **vertical center** of the element.
 |---|---|---|---|---|---|---|
 | 0 | Background | full bleed rect 0,0,1080,1920 | — | `#133E6D` | — | solid, no gradient |
 | 1 | Logo | interim: the word «سُبُل» | Fouda 56px | `#F2F1EA` | 320 | replaced by the SVG logo (box 420,280,240,80) when it arrives |
-| 2 | Date | e.g. «الأحد 20 كانون الأول» | Thmanyah 32px | `#9AA8B8` | 416 | built from the fixed arrays below, never `Intl` (locale output varies) |
+| 2 | Date | Hijri Umm al-Qura date, e.g. «11 رجب 1448 هـ» | Thmanyah 32px | `#9AA8B8` | 416 | `ar-JO-u-ca-islamic-umalqura`, Latin digits, `Asia/Amman` timezone; same formatter as the ward page |
 | 3 | Ward title | `ward.title` | Fouda 88px | `#F2F1EA` | 520 | if `measureText` width > 960 → 72px; still > 960 → split at the nearest space to the middle, two lines at 72px, centers 474 and 568 |
 | 4 | Plant + path | SVG below | — | see SVG | box x 290, y 620, 500 × 400 | `ctx.translate(290, 620)` then fill each `Path2D` |
 | 5 | Line 1 | by gender, table below | Thmanyah 48px | `#F2F1EA` | 1080 | |
@@ -52,12 +52,15 @@ Safe zone: everything important sits between y 250 and y 1580 (Instagram covers 
 | `female` | «إنتِ وحدة من» |
 | unknown / null | «معك» |
 
-### Date arrays
+### Hijri date
 ```ts
-const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; // getDay() index
-const MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
-// `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}` using the ward's date in Asia/Amman
+new Intl.DateTimeFormat('ar-JO-u-ca-islamic-umalqura', {
+  dateStyle: 'long',
+  numberingSystem: 'latn',
+  timeZone: 'Asia/Amman',
+}).format(wardDateAtNoonUtc);
 ```
+The formatter supplies the Hijri year and «هـ» marker. The date is created at noon UTC to preserve the ward's civil date in Amman.
 
 ### Plant + path (viewBox 0 0 500 400, draw at translate(290, 620))
 ```
@@ -76,6 +79,6 @@ fill #D9AE57  circle cx 249 cy 96 r 24
 
 ## Acceptance (paste the raw output of each)
 1. `npm run typecheck && npm run lint && npm test && npm run build` all pass.
-2. Unit tests in `src/lib/storyCard.test.ts`: the 3 genders, `formatCount(1240) === '1,240'`, a title with a digit falls back to Thmanyah, `formatDate` gives «الأحد 20 كانون الأول» for 2026-12-20, university hidden at 9 and shown at 10.
+2. Unit tests in `src/lib/storyCard.test.ts`: the 3 genders, `formatCount(1240) === '1,240'`, a title with a digit falls back to Thmanyah, `formatDate` gives «11 رجب 1448 هـ» for 2026-12-20, university hidden at 9 and shown at 10.
 3. An e2e or vitest check that the produced blob decodes to exactly 1080 × 1920.
 4. Save one generated PNG to `design/ward/generated-card.png` so it can be compared with the mockup.

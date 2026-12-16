@@ -10,9 +10,6 @@ export interface StoryCardData {
 
 export const STORY_DOMAIN = 'subul.app'
 
-const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
-const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول']
-
 const X = 540
 const PAPER = '#F2F1EA'
 const NAVY = '#133E6D'
@@ -37,7 +34,7 @@ export function formatDate(date: string): string {
   const year = Number(parts[1])
   const month = Number(parts[2])
   const day = Number(parts[3])
-  const dateAtUtc = new Date(Date.UTC(year, month - 1, day))
+  const dateAtUtc = new Date(Date.UTC(year, month - 1, day, 12))
   if (
     dateAtUtc.getUTCFullYear() !== year
     || dateAtUtc.getUTCMonth() !== month - 1
@@ -45,7 +42,11 @@ export function formatDate(date: string): string {
   ) {
     throw new RangeError('Ward date is invalid')
   }
-  return `${DAYS[dateAtUtc.getUTCDay()]} ${day} ${MONTHS[month - 1]}`
+  return new Intl.DateTimeFormat('ar-JO-u-ca-islamic-umalqura', {
+    dateStyle: 'long',
+    numberingSystem: 'latn',
+    timeZone: 'Asia/Amman',
+  }).format(dateAtUtc)
 }
 
 export function titleFont(title: string): 'Fouda Naskh' | 'Thmanyah' {

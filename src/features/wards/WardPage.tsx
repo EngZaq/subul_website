@@ -3,7 +3,7 @@ import { navigate, PATHS } from '@/app/router'
 import { SeedLoader } from '@/components/motion'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
-import { Input, Label } from '@/components/ui/input'
+import { Label } from '@/components/ui/input'
 import {
   completeWard,
   getMyWardContext,
@@ -75,7 +75,6 @@ export function WardPage({
   const [saving, setSaving] = useState(false)
   const [showUniversity, setShowUniversity] = useState(false)
   const [university, setUniversity] = useState('')
-  const [otherUniversity, setOtherUniversity] = useState('')
   const [error, setError] = useState('')
   const [storyCardError, setStoryCardError] = useState<{ key: string; message: string } | null>(null)
   const [preparedStory, setPreparedStory] = useState<{ key: string; blob: Blob } | null>(null)
@@ -276,24 +275,14 @@ export function WardPage({
       void saveCompletion(context.university)
     } else if (context) {
       setUniversity('')
-      setOtherUniversity('')
       setShowUniversity(true)
     }
   }
 
   function submitUniversity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (university === DECLINE) {
+    if (university === DECLINE || university === OTHER) {
       void saveCompletion(null)
-      return
-    }
-    if (university === OTHER) {
-      const custom = otherUniversity.trim()
-      if (custom.length < 2 || custom.length > 80) {
-        setError('اكتب اسم الجامعة بين حرفين و80 حرفًا.')
-        return
-      }
-      void saveCompletion(custom)
       return
     }
     if (!JORDANIAN_UNIVERSITIES.some((item) => item === university)) {
@@ -391,25 +380,9 @@ export function WardPage({
             >
               <option value="" disabled>اختار من القائمة</option>
               {JORDANIAN_UNIVERSITIES.map((name) => <option key={name} value={name}>{name}</option>)}
-              <option value={OTHER}>غير ذلك</option>
+              <option value={OTHER}>أخرى</option>
               <option value={DECLINE}>ما بدي أحكي</option>
             </select>
-            {university === OTHER && (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="other-university">اسم الجامعة</Label>
-                <Input
-                  id="other-university"
-                  value={otherUniversity}
-                  onChange={(event) => {
-                    setOtherUniversity(event.target.value)
-                    setError('')
-                  }}
-                  maxLength={80}
-                  minLength={2}
-                  required
-                />
-              </div>
-            )}
           </form>
         )}
 

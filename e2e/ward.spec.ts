@@ -27,8 +27,13 @@ test('a visitor signs in from a shared ward and completes it without onboarding'
   await expect(page).toHaveURL(/\/w\/ward-local-preview$/, { timeout: 20_000 })
   await expect(page.getByLabel('من أي جامعة؟')).toBeVisible()
   await expect(page.getByLabel('الاسم اللي نناديك فيه')).toHaveCount(0)
-  await page.getByLabel('من أي جامعة؟').selectOption({ label: 'الجامعة الأردنية' })
+  await page.getByLabel('من أي جامعة؟').selectOption({ label: 'أخرى' })
+  await expect(page.getByLabel('اسم الجامعة')).toHaveCount(0)
+  const completionRequest = page.waitForRequest((request) => (
+    request.url().includes('/rest/v1/ward_completions') && request.method() === 'POST'
+  ))
   await page.getByRole('button', { name: 'سجّل إتمامي' }).click()
+  expect((await completionRequest).postDataJSON()).toEqual(expect.objectContaining({ university: null }))
   await expect(page.getByText(/إنت واحد من \d+ أتمّوا هالورد/)).toBeVisible()
 
   const shareButton = page.getByRole('button', { name: 'شارك على الستوري' })

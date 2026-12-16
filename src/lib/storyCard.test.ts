@@ -22,8 +22,8 @@ describe('story card helpers', () => {
     expect(titleFont('ورد الصباح')).toBe('Fouda Naskh')
   })
 
-  it('formats a ward date from the fixed Arabic arrays', () => {
-    expect(formatDate('2026-12-20')).toBe('الأحد 20 كانون الأول')
+  it('formats a ward date as the Hijri Umm al-Qura date in Amman', () => {
+    expect(formatDate('2026-12-20')).toBe('11 رجب 1448 هـ')
   })
 
   it('draws the university line only when its server count is at least ten', () => {
