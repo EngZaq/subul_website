@@ -533,7 +533,7 @@ function RewardStep({ top, gender, userId, onSaved }: { top: ReactNode; gender: 
     <Screen top={top} footer={
       <>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Button size="lg" onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" aria-hidden />}{text.trim() ? 'احفظ وعدي' : 'بكتبها بعدين'}</Button>
+        <Button size="lg" onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" aria-hidden />}{text.trim() ? g(gender, 'احفظ وعدي', 'احفظي وعدي') : 'بكتبها بعدين'}</Button>
       </>
     }>
       <div className="flex flex-col gap-6 pt-6">

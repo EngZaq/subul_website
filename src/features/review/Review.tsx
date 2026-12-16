@@ -8,8 +8,10 @@ import {
   saveHabits,
   saveWeeklyReview,
   type CatalogHabit,
+  type Gender,
   type MyHabit,
 } from '@/lib/data'
+import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
 import { ACTIVE_CAP, monthOf, weeklySuggestion, canOpenNewHabit, type Decision } from '@/lib/journey'
 
@@ -22,6 +24,7 @@ function weekStart(today: string): string {
 export function Review({
   userId,
   timezone,
+  gender,
   habits,
   catalog,
   onBack,
@@ -29,6 +32,7 @@ export function Review({
 }: {
   userId: string
   timezone: string
+  gender: Gender
   habits: MyHabit[]
   catalog: CatalogHabit[]
   onBack: () => void
@@ -81,7 +85,7 @@ export function Review({
     return () => {
       alive = false
     }
-  }, [habits, start, today])
+  }, [habits, start, today, gender])
 
   async function save() {
     setSaving(true)
@@ -104,7 +108,7 @@ export function Review({
       setSaved(true)
       onChanged()
     } catch {
-      setError('ما تمّ حفظ المراجعة. جرّب كمان مرة.')
+      setError(`ما تمّ حفظ المراجعة. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
     } finally {
       setSaving(false)
     }
@@ -121,7 +125,7 @@ export function Review({
       setSaved(true)
       onChanged()
     } catch {
-      setError('ما قدرنا نضيف العادة. جرّب كمان مرة.')
+      setError(`ما قدرنا نضيف العادة. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
     } finally {
       setSaving(false)
     }
@@ -136,7 +140,7 @@ export function Review({
         </button>
         <header className="flex flex-col gap-2">
           <Title>مراجعة الأسبوع</Title>
-          <Lede>شوف رحلتك بهدوء، وخليك أنت اللي تختار الخطوة الجاية.</Lede>
+          <Lede>{g(gender, 'شوف رحلتك بهدوء، وخليك أنت اللي تختار الخطوة الجاية.', 'شوفي رحلتك بهدوء، وخليكِ إنتِ اللي تختاري الخطوة الجاية.')}</Lede>
         </header>
 
         {error && (
@@ -144,7 +148,7 @@ export function Review({
             <ErrorNote>{error}</ErrorNote>
             <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
               <RefreshCw aria-hidden />
-              جرّب كمان مرة
+              {g(gender, 'جرّب', 'جرّبي')} كمان مرة
             </Button>
           </div>
         )}
@@ -190,7 +194,7 @@ export function Review({
                             aria-pressed={chosen === choice}
                             onClick={() => setDecisions((current) => ({ ...current, [habit.habitId]: choice }))}
                           >
-                            {choice === 'up' ? 'ارفع المستوى' : choice === 'down' ? 'خفّف للحد الأدنى' : 'ابقى هون'}
+                            {choice === 'up' ? g(gender, 'ارفع المستوى', 'ارفعي المستوى') : choice === 'down' ? g(gender, 'خفّف للحد الأدنى', 'خفّفي للحد الأدنى') : g(gender, 'ابقى هون', 'ابقي هون')}
                           </Button>
                         ))}
                     </fieldset>
@@ -202,7 +206,7 @@ export function Review({
             {canAddHabit && (
               <section className="flex flex-col gap-3">
                 <h2 className="text-title text-ink">عادة جديدة</h2>
-                <p className="text-sm text-muted">بنقدر نفتح عادة واحدة بهالمرحلة لما تكون جاهز.</p>
+                <p className="text-sm text-muted">بنقدر نفتح عادة واحدة بهالمرحلة لما {g(gender, 'تكون جاهز', 'تكوني جاهزة')}.</p>
                 <div className="flex flex-col gap-2">
                   {catalog
                     .filter((item) => !habits.some((habit) => habit.habitId === item.id))
@@ -220,7 +224,7 @@ export function Review({
 
             <Button type="button" size="lg" onClick={() => void save()} disabled={saving}>
               <Check aria-hidden />
-              {saving ? 'عم نحفظ...' : 'احفظ مراجعة الأسبوع'}
+              {saving ? 'عم نحفظ...' : g(gender, 'احفظ مراجعة الأسبوع', 'احفظي مراجعة الأسبوع')}
             </Button>
           </>
         )}

@@ -11,6 +11,7 @@ import {
   type CollectiveGoalView,
   type GroupRaceRow,
 } from '@/lib/data'
+import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
 
 function mondayOf(day: string): string {
@@ -60,7 +61,7 @@ export function Shaban({
         setChallenge(challengeText?.[gender === 'male' ? 'm' : 'f'] ?? challengeText?.m ?? '')
         setDua(duaText?.[gender === 'male' ? 'm' : 'f'] ?? duaText?.m ?? '')
       } catch {
-        if (alive) setError('ما قدرنا نجيب ميزات الشهر. جرّب كمان مرة.')
+        if (alive) setError(`ما قدرنا نجيب ميزات الشهر. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
       } finally {
         if (alive) setLoading(false)
       }
@@ -108,7 +109,7 @@ export function Shaban({
             <ErrorNote>{error}</ErrorNote>
             <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
               <RefreshCw aria-hidden />
-              جرّب كمان مرة
+              {g(gender, 'جرّب', 'جرّبي')} كمان مرة
             </Button>
           </div>
         )}
@@ -152,7 +153,7 @@ export function Shaban({
               <section className="rounded-card bg-growth-soft p-4">
                 <h2 className="text-title text-ink">سبق المفرّدون</h2>
                 <p className="text-base text-text">
-                  صليت الفجر في وقتها، وقد سبقك عن <span className="num">{fajrShare}</span>% من اللي سجّلوا الفجر اليوم.
+                  {g(gender, 'صلّيت', 'صلّيتِ')} الفجر بوقتها، و{g(gender, 'سبقت', 'سبقتِ')} <span className="num">{fajrShare}</span>% من اللي سجّلوا الفجر اليوم.
                 </p>
               </section>
             )}

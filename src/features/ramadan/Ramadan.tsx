@@ -9,18 +9,22 @@ import {
   saveKhatmaPlan,
   saveLastTenNight,
   type KhatmaPlan,
+  type Gender,
 } from '@/lib/data'
+import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
 import { isFirstRamadanNight, KHATMA_PAGES, khatmaPagesPerDay } from '@/lib/journey'
 
 export function Ramadan({
   userId,
   timezone,
+  gender,
   onBack,
   onGarden,
 }: {
   userId: string
   timezone: string
+  gender: Gender
   onBack: () => void
   onGarden: () => void
 }) {
@@ -60,7 +64,7 @@ export function Ramadan({
           setPagesPerDay(initial)
         }
       } catch {
-        if (alive) setError('ما قدرنا نجيب وضع رمضان. جرّب كمان مرة.')
+        if (alive) setError(`ما قدرنا نجيب وضع رمضان. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
       } finally {
         if (alive) setLoading(false)
       }
@@ -68,7 +72,7 @@ export function Ramadan({
     return () => {
       alive = false
     }
-  }, [today])
+  }, [today, gender])
 
   async function savePlan() {
     setSaving(true)
@@ -115,7 +119,7 @@ export function Ramadan({
         </button>
         <header className="flex flex-col gap-2">
           <Title>رمضان</Title>
-          <Lede>خطة صغيرة تكملها بهدوء، والعشر الأواخر بخطوة ثابتة.</Lede>
+          <Lede>خطة صغيرة {g(gender, 'تكملها', 'تكمليها')} بهدوء، والعشر الأواخر بخطوة ثابتة.</Lede>
         </header>
 
         {error && (
@@ -123,7 +127,7 @@ export function Ramadan({
             <ErrorNote>{error}</ErrorNote>
             <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
               <RefreshCw aria-hidden />
-              جرّب كمان مرة
+              {g(gender, 'جرّب', 'جرّبي')} كمان مرة
             </Button>
           </div>
         )}
@@ -176,14 +180,14 @@ export function Ramadan({
                 />
               </label>
               <p className="text-base text-text">
-                تحتاج تقريبًا <span className="num">{pagesPerDay}</span> صفحة يوميًا.
+                {g(gender, 'تحتاج', 'تحتاجين')} تقريبًا <span className="num">{pagesPerDay}</span> صفحة يوميًا.
               </p>
               <p className="text-sm text-muted">
                 تاريخ هدفك: <span className="num">{targetDate}</span>
               </p>
               <Button type="button" size="lg" onClick={() => void savePlan()} disabled={saving}>
                 <Check aria-hidden />
-                احفظ خطة الختمة
+                {g(gender, 'احفظ', 'احفظي')} خطة الختمة
               </Button>
             </section>
 
@@ -212,7 +216,7 @@ export function Ramadan({
             <section className="flex flex-col gap-3 rounded-card bg-growth-soft p-4">
               <h2 className="text-title text-ink">حديقتك مثمرة</h2>
               <p className="text-base text-text">العادات اللي زاد مستواها ظهرت مثمرة، والبذور الهادئة ما زالت مكانها.</p>
-              <Button type="button" variant="outline" size="lg" onClick={onGarden}>شوف حديقتي</Button>
+              <Button type="button" variant="outline" size="lg" onClick={onGarden}>{g(gender, 'شوف', 'شوفي')} حديقتي</Button>
             </section>
 
             {plan && (

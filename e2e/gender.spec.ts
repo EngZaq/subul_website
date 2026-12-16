@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { codeFor, newEmail } from './support/auth'
+import { codeFor, finishOnboarding, newEmail, signIn } from './support/auth'
 
 /**
  * Brothers and sisters both use the app. A sister walks every screen (sign-in, onboarding, Today, with
@@ -13,6 +13,7 @@ const MASCULINE_ONLY = new Set([
   'اضغط', 'افتح', 'ادخل', 'كمّل', 'جرّب', 'تأكد', 'استنى', 'ضيف', 'ضيفه', 'شيّك', 'عرّفنا', 'سجّل', 'تسجّل',
   'خفّف', 'غيّر', 'لتغيّر', 'شيل', 'شيلها', 'لتضيف', 'تضيفها', 'تثبت', 'تكافئ', 'توصل', 'تدخل', 'بتتمنى', 'تكون',
   'اطلب', 'حدّث', 'تجاهل', 'مشرفك', 'امسح', 'اعرض',
+  'شوف', 'خليك', 'تختار', 'ارفع', 'ابقى', 'احفظ', 'تحتاج', 'تكملها', 'بتشوفه', 'صليت', 'صلّيت', 'سبقت',
 ])
 
 const IPHONE_SAFARI =
@@ -94,7 +95,7 @@ test('a sister never sees masculine-only wording, from sign-in to Today', async 
   await page.getByRole('button', { name: 'تمام', exact: true }).click()
   await page.getByLabel('مكافأتك').fill('قهوة مع صاحبتي')
   await collect(page, 'reward')
-  await page.getByRole('button', { name: 'احفظ وعدي' }).click()
+  await page.getByRole('button', { name: 'احفظي وعدي' }).click()
   await collect(page, 'letter')
   await page.getByRole('button', { name: 'بكتبها بعدين' }).click()
   await collect(page, 'install')
@@ -122,6 +123,51 @@ test('a sister never sees masculine-only wording, from sign-in to Today', async 
   // And she is addressed in the feminine where wording must address her.
   expect(seen.find((s) => s.where === 'anchor')?.text).toContain('تسجّلي')
   expect(seen.find((s) => s.where === 'letter')?.text).toContain('اكتبي')
+})
+
+// The service worker would answer before page.route can (WebKit), so this block runs without it.
+test.describe('monthly screens', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('a sister sees the feminine form on the review, garden, Shaban and Ramadan screens', async ({ page }) => {
+    test.setTimeout(120_000)
+    seen.length = 0
+    await signIn(page)
+    await finishOnboarding(page, { name: 'فاطمة', sister: true })
+    await expect(page).toHaveURL(/\/today$/)
+
+    // Conditional lines: the Fajr share needs 30 people, and a new habit needs two steady weeks.
+    await page.route('**/rest/v1/rpc/fajr_ahead_share', (route) => route.fulfill({ json: 40 }))
+    await page.route('**/rest/v1/habit_logs?select=habit_id%2Clevel_done*', (route) => {
+      const ids = new URL(route.request().url()).searchParams.get('habit_id')!.slice(4, -1).split(',')
+      return route.fulfill({ json: ids.flatMap((id) => Array(7).fill({ habit_id: id.replaceAll('"', ''), level_done: 3 })) })
+    })
+    const open = async (button: string, heading: string) => {
+      await page.getByRole('button', { name: button }).click()
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+      await collect(page, heading)
+    }
+    const back = () => page.getByRole('button', { name: 'رجوع لليوم' }).click()
+
+    await page.clock.setFixedTime(new Date('2027-01-15T12:00:00+03:00')) // Shaban
+    await page.reload()
+    await open('مراجعة الأسبوع', 'مراجعة الأسبوع')
+    await back()
+    await open('حديقتي وتقدّمي', 'حديقتك وتقدّمك')
+    await back()
+    await open('ميزات شعبان والقرآن', 'شعبان')
+
+    await page.clock.setFixedTime(new Date('2027-02-10T12:00:00+03:00')) // Ramadan
+    await page.reload()
+    await open('وضع رمضان', 'رمضان')
+
+    const found = seen.flatMap(({ where, text }) => masculineWords(text).map((w) => `${where}: ${w}`))
+    expect(found, 'masculine-only words shown to a sister').toEqual([])
+    const all = seen.map((s) => s.text).join('\n')
+    for (const line of ['خليكِ إنتِ', 'ارفعي المستوى', 'تكوني جاهزة', 'مكانك إنتِ', 'بتشوفيه', 'صلّيتِ الفجر بوقتها، وسبقتِ 40%', 'تحتاجين'])
+      expect(all).toContain(line)
+  })
 })
 
 test('the word list really catches masculine forms (guards the test above)', () => {

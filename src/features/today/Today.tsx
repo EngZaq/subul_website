@@ -76,6 +76,7 @@ export function Today({
         <Review
           userId={userId}
           timezone={tz}
+          gender={profile.gender}
           habits={habits}
           catalog={catalog}
           onBack={() => setReviewing(false)}
@@ -102,6 +103,7 @@ export function Today({
         <Ramadan
           userId={userId}
           timezone={tz}
+          gender={profile.gender}
           onBack={() => setRamadan(false)}
           onGarden={() => {
             setRamadan(false)

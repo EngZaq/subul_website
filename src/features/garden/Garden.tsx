@@ -12,6 +12,7 @@ import {
   type MyHabit,
   type Profile,
 } from '@/lib/data'
+import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
 import { gardenStage, keptStats, milestoneReached, monthOf, type Stage } from '@/lib/journey'
 
@@ -30,6 +31,7 @@ export function Garden({
   catalog: CatalogHabit[]
   onBack: () => void
 }) {
+  const gender = profile.gender
   const today = localDay(profile.timezone)
   const from = addDays(today, -89)
   const [keptDays, setKeptDays] = useState<string[]>([])
@@ -60,7 +62,7 @@ export function Garden({
         setBefore(beforeAnswer ?? '')
         setAfter(afterAnswer ?? '')
       } catch {
-        if (alive) setError('ما قدرنا نجيب تقدّمك. جرّب كمان مرة.')
+        if (alive) setError(`ما قدرنا نجيب تقدّمك. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
       } finally {
         if (alive) setLoading(false)
       }
@@ -68,7 +70,7 @@ export function Garden({
     return () => {
       alive = false
     }
-  }, [habits, from, today])
+  }, [habits, from, today, gender])
 
   const stats = useMemo(() => keptStats(keptDays, today), [keptDays, today])
   const month = monthOf(today)
@@ -84,7 +86,7 @@ export function Garden({
       setBeforeSaved(before.trim() || null)
       setAfterSaved(after.trim() || null)
     } catch {
-      setError('ما تمّ حفظ الإجابات. جرّب كمان مرة.')
+      setError(`ما تمّ حفظ الإجابات. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
     } finally {
       setSaving(false)
     }
@@ -99,7 +101,7 @@ export function Garden({
         </button>
         <header className="flex flex-col gap-2">
           <Title>حديقتك وتقدّمك</Title>
-          <Lede>خطوات صغيرة، من مكانك إنت.</Lede>
+          <Lede>خطوات صغيرة، من مكانك {g(gender, 'إنت', 'إنتِ')}.</Lede>
         </header>
 
         {error && (
@@ -107,7 +109,7 @@ export function Garden({
             <ErrorNote>{error}</ErrorNote>
             <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
               <RefreshCw aria-hidden />
-              جرّب كمان مرة
+              {g(gender, 'جرّب', 'جرّبي')} كمان مرة
             </Button>
           </div>
         )}
@@ -185,7 +187,7 @@ export function Garden({
                 />
               </label>
               <label className="flex flex-col gap-2 text-sm text-muted">
-                وشو اللي بتشوفه تغيّر فيك؟
+                وشو اللي {g(gender, 'بتشوفه', 'بتشوفيه')} تغيّر فيك؟
                 <textarea
                   value={after}
                   onChange={(event) => setAfter(event.target.value)}
@@ -198,7 +200,7 @@ export function Garden({
               )}
               <Button type="button" size="lg" onClick={() => void saveAnswers()} disabled={saving}>
                 <Check aria-hidden />
-                {saving ? 'عم نحفظ...' : 'احفظ الإجابات'}
+                {saving ? 'عم نحفظ...' : g(gender, 'احفظ الإجابات', 'احفظي الإجابات')}
               </Button>
             </section>
           </>
