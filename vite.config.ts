@@ -66,6 +66,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
           importScripts: ['/push-worker.js'],
           globPatterns: ['**/*.{js,css,html,png,svg,woff2,ttf}'],
           // Amiri is only for religious quotes: cache it the first time a quote needs it, never on install.
