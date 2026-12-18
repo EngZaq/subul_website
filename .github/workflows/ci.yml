@@ -32,8 +32,9 @@ jobs:
           --health-retries 10
 
     env:
-      # Public local value so the build can write its CSP. No secrets in CI.
+      # Public local values; no secrets in CI.
       VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_xxx
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
 
