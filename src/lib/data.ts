@@ -216,13 +216,24 @@ export async function getPublishedWard(slug: string): Promise<Ward | null> {
   )
 }
 
+function publishedWardsQuery() {
+  return supabase.from('wards').select('*').eq('published', true)
+}
+
+export async function getLatestPublishedWard(): Promise<Ward | null> {
+  return check<Ward | null>(
+    await publishedWardsQuery()
+      .lte('ward_date', localDay('Asia/Amman'))
+      .order('ward_date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  )
+}
+
 export async function getCurrentWard(): Promise<Ward | null> {
   return check<Ward | null>(
-    await supabase
-      .from('wards')
-      .select('*')
+    await publishedWardsQuery()
       .eq('ward_date', localDay('Asia/Amman'))
-      .eq('published', true)
       .maybeSingle(),
   )
 }

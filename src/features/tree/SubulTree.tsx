@@ -294,18 +294,31 @@ export function useSubulTree(): TreeContextValue {
   return context
 }
 
-export function SubulTree({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function SubulTree({ compact = false, hero = false, className }: { compact?: boolean; hero?: boolean; className?: string }) {
   const { tree, error, treeTargetRef, dropCycle } = useSubulTree()
   const reduce = useReducedMotion()
+  const cardClass = hero
+    ? 'flex flex-col items-center gap-3 rounded-card border border-line bg-surface p-4 text-center'
+    : 'flex min-h-[120px] items-center gap-3 rounded-card border border-line bg-surface p-3'
+  const artworkClass = hero
+    ? 'h-[240px] w-[200px]'
+    : compact
+      ? 'h-[120px] w-[100px]'
+      : 'aspect-[5/6] w-24'
 
   if (!tree) {
     return (
-      <section className={cn('rounded-card border border-line bg-surface p-3', className)} aria-labelledby="subul-tree-title">
-        <h2 id="subul-tree-title" className="sr-only">شجرة سُبُل</h2>
-        {error ? (
-          <p role="alert" className="text-sm text-muted">الشجرة مش متاحة هسا. جرّب كمان شوي.</p>
-        ) : (
-          <SeedLoader label="عم نحمّل الشجرة" className="justify-center py-3" />
+      <section className={cn(cardClass, className)} aria-labelledby="subul-tree-title">
+        <h2 id="subul-tree-title" className={hero ? 'font-display text-title text-ink' : 'sr-only'}>شجرة سُبُل</h2>
+        <div data-tree-artwork className={cn('relative shrink-0', artworkClass)}>
+          {error ? (
+            <p role="alert" className="absolute inset-0 flex items-center justify-center text-sm text-muted">الشجرة مش متاحة هسا. جرّب كمان شوي.</p>
+          ) : (
+            <SeedLoader label="عم نحمّل الشجرة" className="absolute inset-0 justify-center" />
+          )}
+        </div>
+        {hero && (
+          <p className="max-w-sm text-sm text-muted">كل يوم بيحافظ عليه حدا فينا بيسقيها. لما تكبر، بتكبر فينا كلنا.</p>
         )}
       </section>
     )
@@ -313,13 +326,15 @@ export function SubulTree({ compact = false, className }: { compact?: boolean; c
 
   const nextName = TREE_STAGE_NAMES[tree.stage + 1]
   return (
-    <section
-      className={cn('flex items-center gap-3 rounded-card border border-line bg-surface p-3', className)}
-      aria-labelledby="subul-tree-title"
-    >
+    <section className={cn(cardClass, className)} aria-labelledby="subul-tree-title">
+      {hero && <h2 id="subul-tree-title" className="font-display text-title text-ink">شجرة سُبُل</h2>}
+      {hero && tree.near && nextName && (
+        <p className="text-sm text-growth">الشجرة قرّبت تطلع {nextName}…</p>
+      )}
       <div
         ref={treeTargetRef}
-        className={cn('relative aspect-[5/6] shrink-0', compact ? 'w-[4.5rem]' : 'w-24')}
+        data-tree-artwork
+        className={cn('relative shrink-0', artworkClass)}
         aria-hidden="true"
       >
         <motion.div
@@ -337,12 +352,16 @@ export function SubulTree({ compact = false, className }: { compact?: boolean; c
         </motion.div>
         <ProgressRing progress={tree.progress} />
       </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 id="subul-tree-title" className="font-display text-base text-ink">شجرة سُبُل</h2>
-        {tree.near && nextName && (
-          <p className="text-sm text-growth">الشجرة قرّبت تطلع {nextName}…</p>
-        )}
-      </div>
+      {hero ? (
+        <p className="max-w-sm text-sm text-muted">كل يوم بيحافظ عليه حدا فينا بيسقيها. لما تكبر، بتكبر فينا كلنا.</p>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id="subul-tree-title" className="font-display text-base text-ink">شجرة سُبُل</h2>
+          {tree.near && nextName && (
+            <p className="text-sm text-growth">الشجرة قرّبت تطلع {nextName}…</p>
+          )}
+        </div>
+      )}
     </section>
   )
 }

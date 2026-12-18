@@ -91,7 +91,7 @@ export function Welcome() {
         </section>
 
         <div className="mx-auto w-full max-w-xl px-4 py-4">
-          <SubulTree compact />
+          <SubulTree hero />
         </div>
 
         <div className="mx-auto w-full max-w-xl px-4">

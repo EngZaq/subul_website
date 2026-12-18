@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { navigate, PATHS } from '@/app/router'
+import { linkTo, navigate, PATHS, wardPath } from '@/app/router'
 import { SeedLoader } from '@/components/motion'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
 import {
   completeWard,
+  getLatestPublishedWard,
   getMyWardContext,
   getPublishedWard,
   getWardStats,
@@ -76,6 +77,7 @@ export function WardPage({
   onProfile: (profile: Profile) => void
 }) {
   const [ward, setWard] = useState<Ward | null>(null)
+  const [latestPublishedWard, setLatestPublishedWard] = useState<Ward | null>(null)
   const [context, setContext] = useState<MyWardContext | null>(null)
   const [stats, setStats] = useState<WardStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -98,8 +100,19 @@ export function WardPage({
     void (async () => {
       const currentWard = await getPublishedWard(slug)
       if (!currentWard) {
+        setWard(null)
+        setLatestPublishedWard(null)
+        let latestWard: Ward | null
+        try {
+          latestWard = await getLatestPublishedWard()
+        } catch {
+          if (!alive) return
+          setError('ما قدرنا نحمّل الورد الجديد. تأكد من اتصالك وحاول مرة ثانية.')
+          setLoading(false)
+          return
+        }
         if (alive) {
-          setWard(null)
+          setLatestPublishedWard(latestWard)
           setContext(null)
           setStats(null)
           setLoading(false)
@@ -144,6 +157,7 @@ export function WardPage({
       }
 
       if (!alive) return
+      setLatestPublishedWard(null)
       setWard(currentWard)
       setContext(nextContext)
       setStats(nextStats)
@@ -319,8 +333,13 @@ export function WardPage({
     return (
       <Screen>
         <div className="flex flex-1 flex-col justify-center gap-4">
-          <Title>الورد مش متاح</Title>
-          <Lede>يمكن الرابط مش صحيح أو الورد مش منشور.</Lede>
+          <Title>هالورد خلص</Title>
+          <Lede>في ورد جديد بستناك</Lede>
+          <Button asChild size="lg">
+            <a {...linkTo(latestPublishedWard ? wardPath(latestPublishedWard.slug) : PATHS.welcome)}>
+              روح للورد الجديد
+            </a>
+          </Button>
           {error && <ErrorNote>{error}</ErrorNote>}
           {error && (
             <Button

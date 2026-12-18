@@ -26,6 +26,8 @@ test('a whole day logs in under a minute, completes the day, and is saved on the
   await signIn(page)
   await finishOnboarding(page)
   await expect(page).toHaveURL(/\/today$/)
+  const tree = page.getByRole('region', { name: 'شجرة سُبُل' })
+  await expect.poll(() => tree.locator('[data-tree-artwork]').evaluate((artwork) => artwork.getBoundingClientRect().height)).toBe(120)
 
   const started = Date.now()
   await logWholeDay(page)
