@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { AppPath } from './paths'
 
-export { PATHS, signedOutPath, wardPath, wardSlugFromPath, type AppPath } from './paths'
+export { PATHS, landingPath, mayStayOn, signedOutPath, wardPath, wardSlugFromPath, type AppPath } from './paths'
 
 /**
  * A tiny router for fixed app paths plus public ward slugs (CLAUDE.md rule 11: no personal identifiers in URLs).

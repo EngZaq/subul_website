@@ -19,7 +19,10 @@ function Item({ title, children }: { title: string; children: ReactNode }) {
 
 export function Privacy({ onBack, signedIn = false }: { onBack: () => void; signedIn?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [])
+  useEffect(() => {
+    if (window.location.hash === '#delete') document.getElementById('delete')?.scrollIntoView()
+    else heading.current?.focus()
+  }, [])
 
   return (
     <Screen

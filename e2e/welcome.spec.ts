@@ -132,6 +132,9 @@ test('the letter from Subul shows once, after the profile and before the first q
 })
 
 test.describe('while the texts are not approved yet', () => {
+  // Playwright routing cannot intercept requests handled by an active service worker.
+  test.use({ serviceWorkers: 'block' })
+
   test('the welcome page leaves the hadith out and keeps the line under it', async ({ page }) => {
     await asIfUnapproved(page)
     await page.goto('/')

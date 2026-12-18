@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
+import { AccountMenuContext } from './account-menu-context'
 import { cn } from '@/lib/utils'
 
 /**
@@ -17,6 +18,7 @@ export function Screen({
   top?: ReactNode
   className?: string
 }) {
+  const accountMenu = useContext(AccountMenuContext)
   return (
     <main
       className={cn(
@@ -24,7 +26,12 @@ export function Screen({
         className,
       )}
     >
-      {top}
+      {accountMenu ? (
+        <div className="flex min-h-12 items-center justify-between gap-2">
+          {top && <div className="min-w-0 flex-1">{top}</div>}
+          {accountMenu}
+        </div>
+      ) : top}
       <div className="flex flex-1 flex-col">{children}</div>
       {footer && <div className="sticky bottom-0 flex flex-col gap-3 bg-paper pt-4 pb-2">{footer}</div>}
     </main>

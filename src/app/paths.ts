@@ -32,3 +32,18 @@ export function signedOutPath(path: string, standalone: boolean): AppPath {
   return standalone ? PATHS.start : PATHS.welcome
 }
 
+
+export type Role = 'participant' | 'mentor' | 'admin'
+
+/** Where a signed-in person with a finished profile lands. */
+export function landingPath(role: Role): AppPath {
+  return role === 'admin' ? PATHS.admin : role === 'mentor' ? PATHS.mentor : PATHS.today
+}
+
+/** The screens a role may stay on; anywhere else the app sends them to their landing. */
+export function mayStayOn(role: Role, path: string): boolean {
+  if (path === PATHS.today) return true
+  if (role === 'admin') return path === PATHS.admin || path === PATHS.mentor
+  if (role === 'mentor') return path === PATHS.mentor
+  return path === PATHS.stumble
+}

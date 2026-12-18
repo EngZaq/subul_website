@@ -1,17 +1,20 @@
 import { SeedLoader } from '@/components/motion'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { PATHS, back, navigate, signedOutPath, usePath, wardPath, wardSlugFromPath } from '@/app/router'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { PATHS, back, landingPath, mayStayOn, navigate, signedOutPath, usePath, wardPath, wardSlugFromPath } from '@/app/router'
+import { AccountMenuContext } from '@/components/account-menu-context'
 import { ErrorNote, Screen } from '@/components/screen'
 import { Button } from '@/components/ui/button'
+import { AccountMenu } from '@/features/account/AccountMenu'
 import { useSession } from '@/features/auth/use-session'
 import { Today } from '@/features/today/Today'
 import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboarding'
 import { Privacy } from '@/features/privacy/Privacy'
 import { stumbleFirst } from '@/features/stumble/use-stumble'
-import { get, set } from 'idb-keyval'
+import { del, get, set } from 'idb-keyval'
 import { isStandalone } from '@/lib/install'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
 import { pendingWardSlug } from '@/features/wards/pending-ward'
+import { supabase } from '@/lib/supabase'
 
 // The welcome page loads as its own chunk, so the app's bundle doesn't carry it.
 const Welcome = lazy(() => import('@/features/welcome/Welcome').then((m) => ({ default: m.Welcome })))
@@ -61,7 +64,7 @@ export function App() {
   const apply = useCallback((id: string, { profile, habits, catalog }: Omit<Loaded, 'userId'>) => {
     setLoadError(false)
     setData({ userId: id, profile, habits, catalog })
-    setOnboarding(profile?.role !== 'mentor' && (!profile || habits.length === 0 || pendingOnboardingStep() !== null))
+    setOnboarding(!profile || (profile.role === 'participant' && (habits.length === 0 || pendingOnboardingStep() !== null)))
   }, [])
   const load = useCallback(
     (id: string) =>
@@ -85,6 +88,29 @@ export function App() {
   }, [userId, apply])
   // Data from a previous account never shows for the next one.
   const current = data && data.userId === userId ? data : null
+  const signOut = useCallback(async () => {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+    // The cached account (name, role) goes; unsent day logs stay, keyed to their owner, for the next sign-in.
+    if (userId) await del(`u:${userId}:account`).catch(() => undefined)
+
+    setData(null)
+    setLoadError(false)
+    setOnboarding(false)
+    const soundState = Object.entries(localStorage).filter(
+      ([key]) => key === 'subul:sound' || key.startsWith('subul:sound:voice:'),
+    )
+    localStorage.clear()
+    for (const [key, value] of soundState) localStorage.setItem(key, value)
+    sessionStorage.clear()
+    window.location.replace(PATHS.welcome)
+  }, [userId])
+  const accountMenu = userId
+    ? <AccountMenu role={current?.profile?.role ?? 'participant'} onSignOut={signOut} />
+    : null
+  const withAccountMenu = (content: ReactNode) => (
+    <AccountMenuContext.Provider value={accountMenu}>{content}</AccountMenuContext.Provider>
+  )
 
   // The path mirrors the screen; it never carries identifiers. /privacy is readable in every state.
   const onPrivacy = path === PATHS.privacy
@@ -118,13 +144,13 @@ export function App() {
       if (to !== window.location.pathname) navigate(to, { replace: true })
     } else if (onPrivacy) return
     else if (screen === 'onboarding') navigate(PATHS.onboarding, { replace: true })
-    else if (screen === 'admin') navigate(PATHS.admin, { replace: true })
-    else if (screen === 'mentor') navigate(PATHS.mentor, { replace: true })
-    else if (screen === 'today' && !onStumble) navigate(PATHS.today, { replace: true })
-  }, [screen, onPrivacy, onStumble, userId, wardSlug])
+    else if (screen === 'admin' || screen === 'mentor' || screen === 'today') {
+      if (!mayStayOn(screen === 'today' ? 'participant' : screen, path)) navigate(landingPath(screen === 'today' ? 'participant' : screen), { replace: true })
+    }
+  }, [screen, onPrivacy, path, userId, wardSlug])
 
   if (onPrivacy)
-    return (
+    return withAccountMenu(
       <Privacy
         signedIn={Boolean(userId)}
         onBack={() =>
@@ -141,7 +167,7 @@ export function App() {
       />
     )
   if (wardSlug) {
-    return (
+    return withAccountMenu(
       <Suspense fallback={<Splash stage="account" />}>
         <WardPage
           key={`${wardSlug}:${userId ?? 'visitor'}`}
@@ -171,7 +197,7 @@ export function App() {
     return <Splash stage="session" />
   }
   if (loadError)
-    return (
+    return withAccountMenu(
       <Screen footer={<Button size="lg" onClick={() => userId && load(userId)}>نجرّب كمان مرة</Button>}>
         <div className="flex flex-1 flex-col justify-center">
           <ErrorNote>ما قدرنا نجيب بياناتك. يبدو النت مقطوع.</ErrorNote>
@@ -181,7 +207,7 @@ export function App() {
   if (!current || !userId) return <Splash stage="account" />
 
   if (onboarding)
-    return (
+    return withAccountMenu(
       <Onboarding
         userId={userId}
         profile={current.profile}
@@ -194,26 +220,8 @@ export function App() {
       />
     )
   if (!current.profile) return <Splash stage="account" />
-  if (current.profile.role === 'admin') return (
-    <Suspense fallback={<Splash stage="account" />}>
-      <Admin />
-    </Suspense>
-  )
-  if (current.profile.role === 'mentor') {
-    if (onPrivacy) return <Privacy onBack={() => back(PATHS.mentor)} />
-    return (
-      <Suspense fallback={<Splash stage="account" />}>
-        <Mentor />
-      </Suspense>
-    )
-  }
-  if (onStumble)
-    return (
-      <Suspense fallback={<Splash stage="account" />}>
-        <Stumble gender={current.profile.gender} first={stumbleFirst()} onBack={() => back(PATHS.today)} />
-      </Suspense>
-    )
-  return (
+
+  const today = (
     <Today
       userId={userId}
       profile={current.profile}
@@ -222,4 +230,34 @@ export function App() {
       onChanged={() => void load(userId)}
     />
   )
+  if (current.profile.role === 'admin') {
+    if (path === PATHS.mentor) return withAccountMenu(
+      <Suspense fallback={<Splash stage="account" />}>
+        <Mentor />
+      </Suspense>
+    )
+    if (path === PATHS.today) return withAccountMenu(today)
+    return withAccountMenu(
+      <Suspense fallback={<Splash stage="account" />}>
+        <Admin />
+      </Suspense>
+    )
+  }
+  if (current.profile.role === 'mentor') {
+    if (path === PATHS.today) return withAccountMenu(today)
+    return (
+      withAccountMenu(
+        <Suspense fallback={<Splash stage="account" />}>
+          <Mentor />
+        </Suspense>
+      )
+    )
+  }
+  if (onStumble)
+    return withAccountMenu(
+      <Suspense fallback={<Splash stage="account" />}>
+        <Stumble gender={current.profile.gender} first={stumbleFirst()} onBack={() => back(PATHS.today)} />
+      </Suspense>
+    )
+  return withAccountMenu(today)
 }
