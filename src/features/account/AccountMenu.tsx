@@ -6,7 +6,7 @@ import type { Profile } from '@/lib/data'
 
 type Role = Profile['role']
 
-export function AccountMenu({ role, onSignOut }: { role: Role; onSignOut: () => Promise<void> }) {
+export function AccountMenu({ role, onSignOut, onInstall }: { role: Role; onSignOut: () => Promise<void>; onInstall?: () => void }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -107,6 +107,15 @@ export function AccountMenu({ role, onSignOut }: { role: Role; onSignOut: () => 
           >
             حذف الحساب
           </a>
+          {onInstall && (
+            <button
+              type="button"
+              onClick={() => { setOpen(false); onInstall() }}
+              className="flex min-h-12 items-center rounded-input px-3 text-start text-base text-text outline-none hover:bg-paper focus-visible:ring-2 focus-visible:ring-sky-strong"
+            >
+              ثبّت التطبيق
+            </button>
+          )}
           {error && <p role="alert" className="px-3 py-2 text-sm text-danger">{error}</p>}
           <button
             type="button"

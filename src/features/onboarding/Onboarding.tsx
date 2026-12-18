@@ -1,6 +1,6 @@
 import { SeedLoader } from '@/components/motion'
 import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ChoiceList } from '@/components/choice'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
 import { HabitEmptyState } from '@/components/habit-empty-state'
@@ -11,13 +11,13 @@ import {
   type CatalogHabit, type Gender, type Prayer, type Profile, type PublicText,
 } from '@/lib/data'
 import { Privacy } from '@/features/privacy/Privacy'
-import { canPromptInstall, isIos, isStandalone, onInstallAvailability, promptInstall } from '@/lib/install'
+import { shouldOfferInstall } from '@/lib/install'
+import { InstallGuide, installGuideApplies } from '@/features/install/InstallGuide'
 import { ACTIVE_CAP, monthOf, suggestHabits } from '@/lib/journey'
 import { g } from '@/lib/gender'
 import { localDay } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { PATHS } from '@/app/router'
-import { IosInstallSteps } from './install-steps'
 import { NOT_YET, ONBOARDING_QUESTIONS, QUESTIONS_INTRO } from './questions'
 
 type Step = 'profile' | 'note' | `q${number}` | 'habits' | 'anchor' | 'reward' | 'letter' | 'install'
@@ -617,40 +617,7 @@ function LetterStep({ top, gender, userId, onSaved }: { top: ReactNode; gender: 
   )
 }
 
-function InstallStep({ top, gender, onDone }: { top: ReactNode; gender: Gender; onDone: () => void }) {
-  const canPrompt = useSyncExternalStore(onInstallAvailability, canPromptInstall)
-  const standalone = isStandalone()
-  const ios = isIos()
-  const skip = standalone || (!ios && !canPrompt)
-
-  if (skip) return <SkipTo onSkip={onDone} />
-
-  return (
-    <Screen top={top} footer={
-      ios ? (
-        <Button size="lg" variant="outline" onClick={onDone}>بكمّل هون هالمرة</Button>
-      ) : (
-        <>
-          <Button size="lg" onClick={async () => { await promptInstall(); onDone() }}>إضافة للشاشة الرئيسية</Button>
-          <Button size="lg" variant="ghost" className="text-muted" onClick={onDone}>بعدين</Button>
-        </>
-      )
-    }>
-      <div className="flex flex-col gap-6 pt-6">
-        <div className="flex flex-col gap-2">
-          <Title>خلّيه قريب منك</Title>
-          <Lede>
-            {ios
-              ? `لما يكون على شاشتك الرئيسية، بيفتح بلمسة وبتوصلك التذكيرات. بالتطبيق رح ${g(gender, 'تدخل', 'تدخلي')} مرة وحدة كمان بنفس الإيميل.`
-              : 'لما يكون على شاشتك الرئيسية، بيفتح بلمسة وبيشتغل حتى بدون نت.'}
-          </Lede>
-        </div>
-        {ios && (
-          <div className="rounded-card border border-line bg-surface p-4">
-            <IosInstallSteps />
-          </div>
-        )}
-      </div>
-    </Screen>
-  )
+function InstallStep({ top, onDone }: { top: ReactNode; gender: Gender; onDone: () => void }) {
+  if (!installGuideApplies() || !shouldOfferInstall()) return <SkipTo onSkip={onDone} />
+  return <InstallGuide top={top} onDone={onDone} />
 }

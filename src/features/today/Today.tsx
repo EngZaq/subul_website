@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils'
 import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
 import { useWeek } from './use-week'
+import { Button } from '@/components/ui/button'
+import { isIos, isStandalone } from '@/lib/install'
 import { disablePush, enablePush, pushOptInAvailable } from '@/lib/push'
 import { previewDay } from '@/lib/preview-date'
 import { getSoundEnabled, play, setSoundEnabled } from '@/lib/sound'
@@ -32,6 +34,7 @@ const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({
 const Shaban = lazy(() => import('@/features/shaban/Shaban').then((module) => ({ default: module.Shaban })))
 const Ramadan = lazy(() => import('@/features/ramadan/Ramadan').then((module) => ({ default: module.Ramadan })))
 
+const REMINDER_OFFER_KEY = 'subul:reminder-offer'
 const EASE = [0.2, 0.8, 0.2, 1] as const
 const tap = () => navigator.vibrate?.(10)
 
@@ -60,6 +63,8 @@ export function Today({
   const [shaban, setShaban] = useState(false)
   const [ramadan, setRamadan] = useState(false)
   const [pushState, setPushState] = useState<'idle' | 'enabled' | 'denied' | 'unsupported'>('idle')
+  // First open from the Home Screen on iPhone: offer the existing reminder opt-in once.
+  const firstOpenOffer = pushState === 'idle' && isIos() && isStandalone() && pushOptInAvailable() && localStorage.getItem(REMINDER_OFFER_KEY) === null
   const stumble = useStumbleMessages()
   const hasStumble = (topic: 'fatigue' | 'return') => Boolean(stumble.messages?.some((m) => m.topic === topic))
   // Coming back after days away: the «إذا تعثّرت» return message shows before any numbers, once a day.
@@ -278,6 +283,18 @@ export function Today({
               </ul>
             )}
           </section>
+
+          {viewing === 'today' && firstOpenOffer && (
+            <section aria-labelledby="reminder-offer" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+              <h2 id="reminder-offer" className="text-base text-text">أضفت التطبيق لشاشتك، بدك يوصلك تذكير؟</h2>
+              <div className="flex gap-2">
+                <Button onClick={async () => { localStorage.setItem(REMINDER_OFFER_KEY, '1'); setPushState(await enablePush(userId)) }}>
+                  {g(profile.gender, 'فعّل التذكير اليومي', 'فعّلي التذكير اليومي')}
+                </Button>
+                <Button variant="ghost" className="text-muted" onClick={() => { localStorage.setItem(REMINDER_OFFER_KEY, '1'); setPushState('unsupported') }}>لاحقًا</Button>
+              </div>
+            </section>
+          )}
 
           {viewing === 'today' && <WeekCard userId={userId} today={today} gender={profile.gender} />}
 

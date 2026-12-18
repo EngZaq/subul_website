@@ -11,7 +11,8 @@ import { Onboarding, pendingOnboardingStep } from '@/features/onboarding/Onboard
 import { Privacy } from '@/features/privacy/Privacy'
 import { stumbleFirst } from '@/features/stumble/use-stumble'
 import { del, get, set } from 'idb-keyval'
-import { isStandalone } from '@/lib/install'
+import { hasSkippedInstall, isStandalone, shouldOfferInstall } from '@/lib/install'
+import { InstallGuide, installGuideApplies } from '@/features/install/InstallGuide'
 import { getCatalog, getMyHabits, getProfile, type CatalogHabit, type MyHabit, type Profile } from '@/lib/data'
 import { pendingWardSlug } from '@/features/wards/pending-ward'
 import { supabase } from '@/lib/supabase'
@@ -105,11 +106,21 @@ export function App() {
     sessionStorage.clear()
     window.location.replace(PATHS.welcome)
   }, [userId])
+  const [installOpen, setInstallOpen] = useState(false)
+  // The one repeat ask, 3 days after the first «لاحقًا» (never during onboarding, never blocking).
+  const askAgain = Boolean(current?.profile) && !onboarding && hasSkippedInstall() && shouldOfferInstall() && installGuideApplies()
+  const [askedAgain, setAskedAgain] = useState(false)
+  const showRepeat = askAgain && !askedAgain && !installOpen
+  const canInstall = installGuideApplies()
   const accountMenu = userId
-    ? <AccountMenu role={current?.profile?.role ?? 'participant'} onSignOut={signOut} />
+    ? <AccountMenu role={current?.profile?.role ?? 'participant'} onSignOut={signOut} onInstall={canInstall ? () => setInstallOpen(true) : undefined} />
     : null
   const withAccountMenu = (content: ReactNode) => (
-    <AccountMenuContext.Provider value={accountMenu}>{content}</AccountMenuContext.Provider>
+    <AccountMenuContext.Provider value={accountMenu}>
+      {(installOpen || showRepeat) && !onboarding
+        ? <InstallGuide skippable={showRepeat} onDone={() => { setInstallOpen(false); setAskedAgain(true) }} />
+        : content}
+    </AccountMenuContext.Provider>
   )
 
   // The path mirrors the screen; it never carries identifiers. /privacy is readable in every state.
