@@ -54,7 +54,7 @@ Rules:
 
 ## Screen hierarchy: Today (the screen people see 90 times)
 1. Greeting by time of day + name (small, muted).
-2. "اليوم 14 من رحلتك" (large) and "باقي على رمضان 46 يوم" (small).
+2. "اليوم 14 من رحلتك" (large) and "باقي 46 يوم على رمضان" (small).
 3. Garden card: what is left to complete the day ("باقيلك عادة وحدة ويكتمل يومك") with a progress bar.
 4. Five prayers as five round chips (on time / late / missed / jamaah / excused for sisters).
 5. Active habits as rows with a round check at the end.

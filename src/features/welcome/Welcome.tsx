@@ -23,7 +23,7 @@ import { Plant } from './plant'
 const CARDS = [
   { icon: Clock, title: 'يومك بدقيقة', line: 'صلواتك وعاداتك بكبسة، حتى بدون نت.' },
   { icon: Sprout, title: 'تشوف حالك وإنت بتكبر', line: 'مراجعتك الأسبوعية بتوريك وين كنت ووين صرت.' },
-  { icon: HeartHandshake, title: 'ختمة جماعية وتنافس بالخير', line: 'صفحاتك بتنضاف لختمة الكل، والمجموعات بتتسابق.' },
+  { icon: HeartHandshake, title: 'قصص سورة الكهف بحياتك', line: 'أربع قصص، 11 أسبوع، وكل أسبوع تحدّي صغير بيخليك تشوف حالك فيها.' },
   { icon: LockKeyhole, title: 'خصوصيتك محفوظة', line: 'تفاصيل صلواتك ويومياتك إلك إنت.' },
 ] as const
 
