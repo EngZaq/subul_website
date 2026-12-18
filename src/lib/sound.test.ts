@@ -53,6 +53,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -78,6 +79,18 @@ describe('sound preferences and playback', () => {
     expect(sourceStart).toHaveBeenCalledTimes(1)
     expect(storage.get(`subul:sound:voice:taqabbal:${localDay()}`)).toBe('1')
     expect((navigator as Navigator & { audioSession?: { type: string } }).audioSession?.type).toBe('ambient')
+  })
+
+  it('drops queued sounds that wait more than 1.5 seconds for the first gesture', async () => {
+    vi.useFakeTimers()
+    const queuedSound = sound.play('return')
+
+    await vi.advanceTimersByTimeAsync(1501)
+    window.dispatchEvent(new Event('pointerdown'))
+    await queuedSound
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(sourceStart).not.toHaveBeenCalled()
   })
 
   it('silently ignores a missing sound file', async () => {

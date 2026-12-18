@@ -17,10 +17,11 @@ export type SoundId =
   | 'yeenak'
 
 const SOUND_KEY = 'subul:sound'
+const MAX_QUEUE_AGE_MS = 1500
 const VOICES = new Set<SoundId>(['taqabbal', 'barak', 'mashallah', 'thabbit', 'return', 'yeenak'])
 const buffers = new Map<string, Promise<AudioBuffer | null>>()
 const pendingVoices = new Set<string>()
-const queued: { id: SoundId; resolve: () => void }[] = []
+const queued: { id: SoundId; queuedAt: number; resolve: () => void }[] = []
 
 let audioContext: AudioContext | null = null
 let resumeWarningShown = false
@@ -111,6 +112,10 @@ async function playNow(id: SoundId, context: AudioContext): Promise<void> {
 
 function flushQueue(context: AudioContext): void {
   for (const item of queued.splice(0)) {
+    if (Date.now() - item.queuedAt > MAX_QUEUE_AGE_MS) {
+      item.resolve()
+      continue
+    }
     void playNow(item.id, context).then(item.resolve, (error: unknown) => {
       console.warn('Could not play sound.', error)
       item.resolve()
@@ -145,7 +150,7 @@ export function play(id: SoundId): Promise<void> {
     return Promise.resolve()
   }
   if (!audioContext || audioContext.state !== 'running') {
-    return new Promise((resolve) => queued.push({ id, resolve }))
+    return new Promise((resolve) => queued.push({ id, queuedAt: Date.now(), resolve }))
   }
   return playNow(id, audioContext).catch((error: unknown) => {
     console.warn('Could not play sound.', error)

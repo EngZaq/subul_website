@@ -25,7 +25,15 @@
 
    من لوحة Supabase للإنتاج، انسخ إعدادات SMTP نفسها من staging، وخلي بيانات الدخول داخل لوحة التحكم فقط. حدّث قوالب البريد من الملفات المعتمدة في `supabase/templates/`، ومنها `magic_link.html`. اضبط OTP على 6 أرقام وصلاحية 3600 ثانية، وSite URL على `https://<REAL_DOMAIN>`، والـ redirect المسموح على `https://<REAL_DOMAIN>/start`. فعّل Turnstile وضع الـ secret key في إعداداته داخل لوحة Supabase، واضبط حدّ رسائل البريد على 100 بالساعة.
 
-4. **اعتمد المحتوى اللي وافق عليه المراجع فقط**
+4. **اربط الدومين بعد شرائه**
+
+   إذا صار الدومين جاهز، فكّ التعليق عن `routes` في `wrangler.jsonc` وحط الدومين الحقيقي بدل `<REAL_DOMAIN>`، بدون `https://`. أضف الدومين لقائمة Hostnames في Turnstile، واضبط Supabase Site URL والـ redirect المسموح على `https://<REAL_DOMAIN>` و`https://<REAL_DOMAIN>/start`. إذا ما انشرى الدومين، خلّي الإعداد معلّق.
+
+5. **أدخل كتالوج الإنتاج**
+
+   قبل التنفيذ، تأكد من اسم المشروع في لوحة Supabase إنه مشروع الإنتاج. افتح SQL Editor وانسخ من `supabase/seed.sql` الأسطر 1–43 فقط ثم نفّذها. لا تنفّذ أي شيء بعد السطر 43؛ اللي بعده fixture محلي للأوراد.
+
+6. **اعتمد المحتوى اللي وافق عليه المراجع فقط**
 
    نفّذ SQL من Supabase SQL Editor، ولكل صف وافق عليه المراجع بدّل القيمة بمفتاح ذلك الصف وحده. لا تشغّل تحديثًا بلا شرط `where`، ولا تعتمد كل الصفوف دفعة وحدة.
 
@@ -39,7 +47,7 @@
 
    لباقي الجداول استخدم مفتاح الصف المحدد: `daily_messages.day_index` أو `public_texts.key` أو `curriculum_weeks.week_no` أو `kahf_verses.verse_number` أو `stumble_messages.topic`.
 
-5. **عيّن أول admin**
+7. **عيّن أول admin**
 
    من Supabase SQL Editor، وبعد التأكد إن الحساب موجود وإن الـ UUID صحيح:
 
@@ -51,7 +59,7 @@
    returning id;
    ```
 
-6. **جهّز القيم وانشر**
+8. **جهّز القيم وانشر**
 
    أضف الأسماء التالية إلى `.env.production`، وحط القيم محليًا بدون إرسالها أو حفظها في Git:
 
@@ -76,7 +84,7 @@
    npm run preflight -- --ref "<PRODUCTION_PROJECT_REF>" --mode production
    ```
 
-7. **جرّب بعد النشر**
+9. **جرّب بعد النشر**
 
    - سجّل دخول بحساب تجريبي.
    - كمّل onboarding.
