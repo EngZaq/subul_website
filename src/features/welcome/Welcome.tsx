@@ -1,13 +1,15 @@
 import { Clock, HeartHandshake, LockKeyhole, Sprout } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { PATHS, linkTo } from '@/app/router'
+import { RamadanCountdown } from '@/components/ramadan-countdown'
 import { Button } from '@/components/ui/button'
 import { WardBanner } from '@/features/wards/WardBanner'
 import { getPublicText, type PublicText } from '@/lib/data'
 import { daysToRamadan, monthOf } from '@/lib/journey'
-import { localDay } from '@/lib/time'
+import { previewDay } from '@/lib/preview-date'
+import { deviceTimeZone } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { STATIONS, ramadanCountdown } from './copy'
+import { STATIONS } from './copy'
 import { Plant } from './plant'
 
 /**
@@ -49,8 +51,8 @@ function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
 }
 
 export function Welcome() {
-  const today = localDay()
-  const countdown = ramadanCountdown(daysToRamadan(today))
+  const today = previewDay(deviceTimeZone())
+  const countdownDays = daysToRamadan(today)
   const month = monthOf(today)
   const [principle, setPrinciple] = useState<PublicText | null>(null)
 
@@ -77,13 +79,7 @@ export function Welcome() {
               <p className="font-display text-display text-ink">رحلة رمضان</p>
             </div>
             <p className="max-w-xs text-title text-pretty text-text">ما تستنّى رمضان لتتغيّر. ابدأ من هلّأ، شوي شوي.</p>
-            {countdown && (
-              <p className="flex items-baseline gap-2 rounded-pill border border-line bg-surface px-5 py-2 text-sm text-muted">
-                {countdown.before}
-                <span className="num text-heading text-ink">{countdown.count}</span>
-                {countdown.after}
-              </p>
-            )}
+            <RamadanCountdown days={countdownDays} className="flex items-baseline gap-2 rounded-pill border border-line bg-surface px-5 py-2" />
           </div>
           <div className="flex w-full flex-col items-center gap-1 pt-8 pb-6 lg:pt-10">
             <StartButton />

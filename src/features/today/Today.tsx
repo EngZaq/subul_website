@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { Screen } from '@/components/screen'
 import { PreviewDateControl } from '@/components/preview-date-control'
 import { HabitEmptyState } from '@/components/habit-empty-state'
+import { RamadanCountdown } from '@/components/ramadan-countdown'
 import { WardBanner } from '@/features/wards/WardBanner'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
@@ -45,6 +46,7 @@ export function Today({
   const tz = profile.timezone
   const today = localDay(tz)
   const seasonDate = previewDay(tz)
+  const countdownDays = daysToRamadan(seasonDate)
   const yesterday = addDays(today, -1)
   const started = habits.map((h) => h.startedOn).sort()[0] ?? today
   const { entries, sync, rejected, write } = useDayLog(userId, [yesterday, today])
@@ -208,11 +210,7 @@ export function Today({
             <span className="num text-day leading-none">{Math.max(1, journey - 1)}</span>
           </h1>
         )}
-        {viewing === 'today' && daysToRamadan(seasonDate) > 0 && (
-          <p className="text-sm text-muted">
-            باقي على رمضان <span className="num">{daysToRamadan(seasonDate)}</span> يوم
-          </p>
-        )}
+        {viewing === 'today' && <RamadanCountdown days={countdownDays} />}
         {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
       </header>
 

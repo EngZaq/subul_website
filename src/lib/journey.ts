@@ -8,11 +8,14 @@ export type Month = 'before' | 'rajab' | 'shaban' | 'ramadan' | 'shawwal' | 'aft
 export type Decision = 'up' | 'stay' | 'down'
 export type Nudge = 'none' | 'gentle_push' | 'mentor_message'
 
+/** Expected date, confirm after moon sighting. */
+export const RAMADAN_START_DATE = '2027-02-08'
+
 /** Approximate astronomical dates. Update when Jordan's Iftaa announces each month. */
 export const SEASON = {
   rajab: '2026-12-10',
   shaban: '2027-01-09',
-  ramadan: '2027-02-08',
+  ramadan: RAMADAN_START_DATE,
   shawwal: '2027-03-10',
   end: '2027-03-24', // two weeks of Shawwal follow-up
 } as const
