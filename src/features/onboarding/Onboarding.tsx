@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ChoiceList } from '@/components/choice'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
+import { HabitEmptyState } from '@/components/habit-empty-state'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import {
@@ -185,6 +186,15 @@ export function Onboarding({
   }
 
   if (step === 'habits') {
+    if (catalog.length === 0) {
+      return (
+        <Screen top={top}>
+          <div className="flex flex-1 flex-col justify-center pt-6">
+            <HabitEmptyState />
+          </div>
+        </Screen>
+      )
+    }
     return (
       <HabitsStep
         top={top}

@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon } from 'lu
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/screen'
+import { HabitEmptyState } from '@/components/habit-empty-state'
 import { WardBanner } from '@/features/wards/WardBanner'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
@@ -220,18 +221,22 @@ export function Today({
           />
           <section aria-labelledby="habits-title" className="flex flex-col gap-2">
             <h2 id="habits-title" className="text-sm text-muted">عاداتك</h2>
-            <ul className="divide-y divide-line rounded-card border border-line bg-surface">
-              {active.map((a) => (
-                <HabitRow
-                  key={`${day}-${a.habitId}`}
-                  name={a.habit.name}
-                  level={a.level}
-                  levels={a.habit.levels}
-                  done={entry.habits[a.habitId]}
-                  onLog={(value) => log([{ kind: 'habit', day, key: a.habitId, value }])}
-                />
-              ))}
-            </ul>
+            {active.length === 0 ? (
+              <HabitEmptyState />
+            ) : (
+              <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+                {active.map((a) => (
+                  <HabitRow
+                    key={`${day}-${a.habitId}`}
+                    name={a.habit.name}
+                    level={a.level}
+                    levels={a.habit.levels}
+                    done={entry.habits[a.habitId]}
+                    onLog={(value) => log([{ kind: 'habit', day, key: a.habitId, value }])}
+                  />
+                ))}
+              </ul>
+            )}
           </section>
 
           {viewing === 'today' && <WeekCard userId={userId} today={today} gender={profile.gender} />}
