@@ -6,6 +6,7 @@ import { Screen } from '@/components/screen'
 import { PreviewDateControl } from '@/components/preview-date-control'
 import { HabitEmptyState } from '@/components/habit-empty-state'
 import { RamadanCountdown } from '@/components/ramadan-countdown'
+import { SubulTree, useSubulTree } from '@/features/tree/SubulTree'
 import { WardBanner } from '@/features/wards/WardBanner'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
 import { hardDayOps, type DayEntry, type Op } from '@/lib/day-log'
@@ -50,6 +51,7 @@ export function Today({
   const yesterday = addDays(today, -1)
   const started = habits.map((h) => h.startedOn).sort()[0] ?? today
   const { entries, sync, rejected, write } = useDayLog(userId, [yesterday, today])
+  const { dropFrom, refreshTree } = useSubulTree()
   const [viewing, setViewing] = useState<'today' | 'yesterday'>('today')
   const [celebrate, setCelebrate] = useState(false)
   const [soundEnabled, setSoundEnabledState] = useState(getSoundEnabled)
@@ -78,6 +80,10 @@ export function Today({
   const left = entry ? activeIds.filter((id) => entry.habits[id] === undefined).length : activeIds.length
   const journey = journeyDay(started, today)
   const week = useWeek(userId, activeIds, today, entries)
+
+  useEffect(() => {
+    if (sync === 'saved') void refreshTree()
+  }, [sync, refreshTree])
 
   useEffect(() => {
     if (absenceChecked || !entries || !stumble.messages) return
@@ -120,10 +126,17 @@ export function Today({
     setSoundEnabledState(enabled)
   }
 
-  async function log(ops: Op[], playCompletionSound = true) {
+  async function log(ops: Op[], playCompletionSound = true, source: HTMLElement | null = null, dropSoundAlreadyPlayed = false) {
     tap()
     const wasKept = kept
+    const wasSaved = Boolean(entry && (
+      entry.hardDay || Object.keys(entry.prayers).length > 0 || Object.keys(entry.habits).length > 0
+    ))
+    const addsSavedDay = ops.some((op) => op.kind === 'hard_day' ? op.value : op.value !== null)
     await write(ops)
+    if (day === today && !wasSaved && addsSavedDay) {
+      dropFrom(source, dropSoundAlreadyPlayed || !playCompletionSound)
+    }
     if (!wasKept && entry) {
       const after = ops.reduce((e, op) => (op.kind === 'habit' && op.value !== null ? { ...e, habits: { ...e.habits, [op.key]: op.value } } : e), entry)
       if (isDayKept(activeIds, after.habits)) {
@@ -214,6 +227,8 @@ export function Today({
         {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
       </header>
 
+      {viewing === 'today' && <SubulTree compact className="mt-3" />}
+
       {viewing === 'today' && <WardBanner />}
 
       {viewing === 'today' && week && <WeekPath {...week} play={false} className="mt-3" />}
@@ -241,7 +256,7 @@ export function Today({
             entry={entry}
             gender={profile.gender}
             tz={tz}
-            onLog={(prayer, status) => log([{ kind: 'prayer', day, key: prayer, value: status }])}
+            onLog={(prayer, status, source) => log([{ kind: 'prayer', day, key: prayer, value: status }], true, source)}
           />
           <section aria-labelledby="habits-title" className="flex flex-col gap-2">
             <h2 id="habits-title" className="text-sm text-muted">عاداتك</h2>
@@ -256,7 +271,8 @@ export function Today({
                     level={a.level}
                     levels={a.habit.levels}
                     done={entry.habits[a.habitId]}
-                    onLog={(value) => log([{ kind: 'habit', day, key: a.habitId, value }])}
+                    onLog={(value, source, soundPlayed) =>
+                      log([{ kind: 'habit', day, key: a.habitId, value }], true, source, soundPlayed)}
                   />
                 ))}
               </ul>
@@ -267,9 +283,9 @@ export function Today({
 
           <div className="flex flex-col items-start">
             {!kept && !entry.hardDay && (
-              <button type="button" onClick={async () => {
+              <button type="button" onClick={async (event) => {
                 void play('yeenak')
-                await log(hardDayOps(day, activeIds, entry), false)
+                await log(hardDayOps(day, activeIds, entry), false, event.currentTarget)
                 if (hasStumble('fatigue')) openStumble('fatigue')
               }}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
@@ -480,7 +496,7 @@ function PrayerChips({
   entry: DayEntry
   gender: Profile['gender']
   tz: string
-  onLog: (p: Prayer, s: PrayerStatus | null) => void
+  onLog: (p: Prayer, s: PrayerStatus | null, source: HTMLElement) => void
 }) {
   const [open, setOpen] = useState<Prayer | null>(null)
   // Only a chip the person opened may animate; values arriving from the device or server never do.
@@ -526,7 +542,7 @@ function PrayerChips({
             className="flex flex-wrap gap-2 rounded-card border border-line bg-surface p-3">
             {statuses.map((s) => (
               <button key={s} type="button" role="radio" aria-checked={entry.prayers[open] === s}
-                onClick={() => { void play('bead'); onLog(open, s); setOpen(null) }}
+                onClick={(event) => { void play('bead'); onLog(open, s, event.currentTarget); setOpen(null) }}
                 className={cn(
                   'flex h-12 min-w-16 flex-1 items-center justify-center rounded-pill border px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
                   entry.prayers[open] === s ? 'border-ink bg-ink text-paper' : 'border-line text-text',
@@ -535,7 +551,7 @@ function PrayerChips({
               </button>
             ))}
             {entry.prayers[open] && (
-              <button type="button" onClick={() => { onLog(open, null); setOpen(null) }}
+              <button type="button" onClick={(event) => { onLog(open, null, event.currentTarget); setOpen(null) }}
                 className="h-12 w-full rounded-pill text-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
                 مسح
               </button>
@@ -578,19 +594,20 @@ function HabitRow({
   level: number
   levels: string[]
   done: number | undefined
-  onLog: (value: number | null) => void
+  onLog: (value: number | null, source: HTMLElement, soundPlayed: boolean) => void
 }) {
   const [open, setOpen] = useState(false)
   const [drops, setDrops] = useState(0)
   const reduce = useReducedMotion()
   const logged = done !== undefined
   /** A tap that logs the habit waters it. */
-  const tapLog = (value: number | null) => {
-    if (!logged && value !== null) {
+  const tapLog = (value: number | null, source: HTMLElement) => {
+    const soundPlayed = !logged && value !== null
+    if (soundPlayed) {
       setDrops((n) => n + 1)
       void play('drop')
     }
-    onLog(value)
+    onLog(value, source, soundPlayed)
   }
   const note = !logged ? levels[level] : done >= level ? levels[level] : `الحد الأدنى: ${levels[0]}`
 
@@ -598,13 +615,13 @@ function HabitRow({
     <li>
       <div className="flex min-h-16 items-center gap-3 ps-3 pe-2">
         <Watering trigger={drops} size={32} className="shrink-0" />
-        <button type="button" aria-expanded={level > 0 ? open : undefined} onClick={() => (level > 0 ? setOpen(!open) : tapLog(logged ? null : 0))}
+        <button type="button" aria-expanded={level > 0 ? open : undefined} onClick={(event) => (level > 0 ? setOpen(!open) : tapLog(logged ? null : 0, event.currentTarget))}
           className="flex flex-1 flex-col items-start rounded-input py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
           <span className="text-base text-text">{name}</span>
           <span className="text-sm text-muted">{note}</span>
         </button>
         <button type="button" role="checkbox" aria-checked={logged} aria-label={`${name}: ${logged ? 'تم' : 'لسا'}`}
-          onClick={() => { setOpen(false); tapLog(logged ? null : level) }}
+          onClick={(event) => { setOpen(false); tapLog(logged ? null : level, event.currentTarget) }}
           className="flex size-12 shrink-0 items-center justify-center rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
           <span className={cn('flex size-9 items-center justify-center rounded-pill border-2 transition-colors duration-150',
             logged ? 'border-growth bg-growth text-paper' : 'border-muted/80')}>
@@ -624,7 +641,7 @@ function HabitRow({
             { value: 0, label: levels[0], hint: 'الحد الأدنى' },
           ].map((o) => (
             <button key={o.value} type="button" role="radio" aria-checked={done === o.value}
-              onClick={() => { tapLog(o.value); setOpen(false) }}
+              onClick={(event) => { tapLog(o.value, event.currentTarget); setOpen(false) }}
               className={cn('flex min-h-12 items-center justify-between gap-2 rounded-input border px-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-sky-strong',
                 done === o.value ? 'border-ink' : 'border-line')}>
               <span className="text-base text-text">{o.label}</span>
@@ -632,7 +649,7 @@ function HabitRow({
             </button>
           ))}
           {logged && (
-            <button type="button" onClick={() => { onLog(null); setOpen(false) }}
+            <button type="button" onClick={(event) => { onLog(null, event.currentTarget, false); setOpen(false) }}
               className="min-h-12 rounded-input text-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
               لسا ما عملتها
             </button>

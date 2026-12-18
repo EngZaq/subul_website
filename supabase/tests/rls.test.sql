@@ -3,7 +3,7 @@
 -- If you add a case here, add it to db-tests/rls_test.sql too (CI runs both until db-tests/ is retired).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(94);
 
 -- Self-contained: the case "add a habit the reviewer has not approved" needs qiyam unapproved,
 -- whatever the local seed did.
@@ -254,6 +254,64 @@ select is_empty($$select 1 from public.profiles where id = 'aaaaaaaa-0000-0000-0
   union all select 1 from public.last_ten_nights where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
   union all select 1 from public.ward_completions where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$,
   'account deletion removes all personal rows');
+
+-- 9) The shared tree exposes only its privacy-safe snapshot, never stage thresholds or raw activity.
+delete from public.day_logs;
+delete from public.ward_completions;
+insert into public.day_logs (user_id, day) values
+  ('bbbbbbbb-0000-0000-0000-000000000002', public.local_today('bbbbbbbb-0000-0000-0000-000000000002')),
+  ('cccccccc-0000-0000-0000-000000000003', public.local_today('cccccccc-0000-0000-0000-000000000003')),
+  ('dddddddd-0000-0000-0000-000000000004', public.local_today('dddddddd-0000-0000-0000-000000000004'));
+insert into public.ward_completions (ward_id, user_id, university)
+values ('ward-local-preview', 'ffffffff-0000-0000-0000-000000000001', null);
+
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select throws_ok($$select * from public.tree_stages$$, '42501', null, 'anon cannot read tree stages');
+select is((select count(*)::integer from public.subul_tree()), 1, 'anon reads one safe tree snapshot');
+select is((select my_drops_today from public.subul_tree()), 0, 'anon has no personal tree contributions');
+select is(public.my_tree_contributed_last_7_days(), false, 'anon has no personal recent-contribution flag');
+reset role;
+
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select throws_ok($$select * from public.tree_stages$$, '42501', null, 'participant cannot read tree stages');
+select throws_ok($$insert into public.tree_stages (stage, threshold, name_ar) values (13, 8000, 'اختبار')$$,
+  '42501', null, 'participant cannot write tree stages');
+select is(
+  (select array_agg(k order by k)
+   from public.subul_tree() tree
+   cross join lateral jsonb_object_keys(to_jsonb(tree)) as keys(k)),
+  array['my_drops_today', 'name_ar', 'near', 'progress', 'stage']::text[],
+  'tree snapshot has no totals or thresholds'
+);
+select is((select stage from public.subul_tree()), 1::smallint, 'tree stage follows saved activity');
+select is((select progress from public.subul_tree()), 0.05::numeric, 'tree progress rounds down to the nearest twentieth');
+select is((select my_drops_today from public.subul_tree()), 1, 'tree snapshot counts only my saved day');
+select is(public.my_tree_contributed_last_7_days(), true, 'recent contribution flag is caller-only');
+reset role;
+
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select throws_ok($$select * from public.tree_stages$$, '42501', null, 'admin cannot read tree stages directly');
+select throws_ok($$insert into public.tree_stages (stage, threshold, name_ar) values (13, 8000, 'اختبار')$$,
+  '23514', null, 'admin tree write reaches the table constraint');
+reset role;
+
+update public.tree_stages
+set threshold = case
+  when stage = 1 then 0
+  when stage = 12 then 4
+  else 1000 + stage
+end;
+create or replace function public.local_today(p_user uuid)
+returns date language sql stable set search_path = '' as $$ select date '2027-02-07' $$;
+set role anon;
+select is((select stage from public.subul_tree()), 1::smallint, 'stage twelve stays locked before Ramadan');
+reset role;
+create or replace function public.local_today(p_user uuid)
+returns date language sql stable set search_path = '' as $$ select date '2027-02-08' $$;
+set role anon;
+select is((select stage from public.subul_tree()), 12::smallint, 'stage twelve unlocks during Ramadan');
+reset role;
 
 -- 9) Every table in public has RLS on.
 select is_empty($$select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

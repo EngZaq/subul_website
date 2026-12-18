@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { PATHS, linkTo } from '@/app/router'
 import { RamadanCountdown } from '@/components/ramadan-countdown'
 import { Button } from '@/components/ui/button'
+import { SubulTree } from '@/features/tree/SubulTree'
 import { WardBanner } from '@/features/wards/WardBanner'
 import { getPublicText, type PublicText } from '@/lib/data'
 import { daysToRamadan, monthOf } from '@/lib/journey'
@@ -88,6 +89,10 @@ export function Welcome() {
             </a>
           </div>
         </section>
+
+        <div className="mx-auto w-full max-w-xl px-4 py-4">
+          <SubulTree compact />
+        </div>
 
         <div className="mx-auto w-full max-w-xl px-4">
           <WardBanner />

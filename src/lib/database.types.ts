@@ -412,6 +412,17 @@ isOneToOne: false
       referencedColumns: ["slug"]
     }
                   ]
+                },"tree_stages": {
+                  Row: {
+                    "name_ar": string,"stage": number,"threshold": number
+                  }
+                  Insert: {
+                    "name_ar": string,"stage": number,"threshold": number
+                  }
+                  Update: {
+                    "name_ar"?: string,"stage"?: number,"threshold"?: number
+                  }
+                  Relationships: []
                 },"wards": {
                   Row: {
                     "description": string,"published": boolean,"slug": string,"title": string,"video_url": string,"ward_date": string
@@ -486,6 +497,14 @@ isOneToOne: false
                            },
 "my_group_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_tree_contributed_last_7_days":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"subul_tree":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "my_drops_today": number,"name_ar": string,"near": boolean,"progress": number,"stage": number
+            }[]
                            },
 "ward_stats":
 { Args: { "p_slug": string }; Returns: {

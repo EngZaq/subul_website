@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { navigate, PATHS } from '@/app/router'
 import { SeedLoader } from '@/components/motion'
 import { ErrorNote, Lede, Screen, Title } from '@/components/screen'
@@ -18,6 +18,7 @@ import { localDay } from '@/lib/time'
 import { play } from '@/lib/sound'
 import { drawStoryCard, line1For, type StoryCardData, type StoryGender } from '@/lib/storyCard'
 import { QuickProfile } from '@/features/onboarding/Onboarding'
+import { useSubulTree } from '@/features/tree/SubulTree'
 import { clearPendingWard, pendingWardSlug, rememberPendingWard } from './pending-ward'
 import { JORDANIAN_UNIVERSITIES } from './universities'
 
@@ -89,6 +90,7 @@ export function WardPage({
   const isToday = ward?.ward_date === localDay('Asia/Amman')
   const completionLock = useRef(false)
   const gender: StoryGender = profile?.gender ?? null
+  const { dropFrom } = useSubulTree()
 
   useEffect(() => {
     if (authLoading || profileLoading) return
@@ -126,6 +128,7 @@ export function WardPage({
             if (!completed && alive) setError('ما قدرنا نسجل إتمامك. تأكد من اتصالك وحاول مرة ثانية.')
           }
           if (completed) {
+            dropFrom(null)
             clearPendingWard()
             nextContext = { ...myContext, completed: true }
             try {
@@ -154,7 +157,7 @@ export function WardPage({
     return () => {
       alive = false
     }
-  }, [authLoading, loadAttempt, profile?.id, profileLoading, slug, userId])
+  }, [authLoading, dropFrom, loadAttempt, profile?.id, profileLoading, slug, userId])
 
   const storyCardData = useMemo<StoryCardData | null>(() => {
     if (!ward || !context?.completed || !stats) return null
@@ -226,7 +229,7 @@ export function WardPage({
     }
   }
 
-  async function saveCompletion(value: string | null) {
+  async function saveCompletion(value: string | null, source: HTMLElement | null) {
     if (!ward || !userId || context?.completed || completionLock.current) return
     completionLock.current = true
     setSaving(true)
@@ -240,6 +243,7 @@ export function WardPage({
       }
 
       void play('rain')
+      dropFrom(source)
       window.setTimeout(() => void play('barak'), 600)
       clearPendingWard()
       setContext((current) => ({
@@ -279,12 +283,12 @@ export function WardPage({
     }
   }
 
-  function onComplete() {
+  function onComplete(event: MouseEvent<HTMLButtonElement>) {
     if (!ward || !isToday || saving || context?.completed) return
     if (!userId) {
       startSignIn()
     } else if (context?.hasPreviousCompletion) {
-      void saveCompletion(context.university)
+      void saveCompletion(context.university, event.currentTarget)
     } else if (context) {
       setUniversity('')
       setShowUniversity(true)
@@ -293,15 +297,18 @@ export function WardPage({
 
   function submitUniversity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const source = event.nativeEvent instanceof SubmitEvent && event.nativeEvent.submitter instanceof HTMLElement
+      ? event.nativeEvent.submitter
+      : null
     if (university === DECLINE || university === OTHER) {
-      void saveCompletion(null)
+      void saveCompletion(null, source)
       return
     }
     if (!JORDANIAN_UNIVERSITIES.some((item) => item === university)) {
       setError('اختار الجامعة من القائمة أو اختار «ما بدي أحكي».')
       return
     }
-    void saveCompletion(university)
+    void saveCompletion(university, source)
   }
 
   if (loading || authLoading || profileLoading) {

@@ -270,3 +270,33 @@ do $$ declare t text; begin
   end loop;
   raise notice 'PASS: RLS is on for every public table';
 end $$;
+
+-- The shared tree exposes a safe snapshot only; direct stage reads remain blocked.
+set role anon;
+select pg_temp.expect_fail($$select * from public.tree_stages$$, 'anon reads tree stages');
+select pg_temp.expect_count($$select * from public.subul_tree()$$, 1, 'anon reads a safe tree snapshot');
+select pg_temp.expect_count($$select 1 from public.subul_tree() where my_drops_today = 0$$, 1, 'anon has no personal tree contributions');
+reset role;
+
+select pg_temp.as_user(:B);
+select pg_temp.expect_fail($$select * from public.tree_stages$$, 'participant reads tree stages');
+select pg_temp.expect_fail($$insert into public.tree_stages (stage, threshold, name_ar) values (13, 8000, 'اختبار')$$, 'participant writes tree stages');
+reset role;
+select pg_temp.as_user(:AD);
+update public.tree_stages set name_ar = 'مؤقت';
+reset role;
+update public.tree_stages
+set name_ar = case stage
+  when 1 then 'بذرة'
+  when 2 then 'ورقتين'
+  when 3 then 'شتلة'
+  when 4 then 'ساق'
+  when 5 then 'أول غصن'
+  when 6 then 'أغصان'
+  when 7 then 'أول زهرة'
+  when 8 then 'زهر'
+  when 9 then 'أول ثمرة'
+  when 10 then 'ثمر'
+  when 11 then 'شجرة بظل'
+  when 12 then 'فوانيس رمضان'
+end;

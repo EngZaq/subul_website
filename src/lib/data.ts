@@ -82,6 +82,14 @@ export interface WardStats {
   universities: WardUniversityCount[]
 }
 
+export interface TreeSnapshot {
+  stage: number
+  nameAr: string
+  progress: number
+  near: boolean
+  myDropsToday: number
+}
+
 export interface MyWardContext {
   completed: boolean
   hasPreviousCompletion: boolean
@@ -268,6 +276,23 @@ export async function getWardStats(slug: string): Promise<WardStats | null> {
   const rows = check(await supabase.rpc('ward_stats', { p_slug: slug }))
   const row = rows[0]
   return row ? { total: row.total, universities: parseWardUniversities(row.universities) } : null
+}
+
+export async function getSubulTree(): Promise<TreeSnapshot> {
+  const rows = check(await supabase.rpc('subul_tree'))
+  const row = rows[0]
+  if (!row) throw new Error('Subul tree is not available')
+  return {
+    stage: row.stage,
+    nameAr: row.name_ar,
+    progress: row.progress,
+    near: row.near,
+    myDropsToday: row.my_drops_today,
+  }
+}
+
+export async function myTreeContributionLast7Days(): Promise<boolean> {
+  return check(await supabase.rpc('my_tree_contributed_last_7_days'))
 }
 
 export async function getAdminWards(): Promise<Ward[]> {
