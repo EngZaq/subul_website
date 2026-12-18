@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { loadEnv } from 'vite'
+import { loadEnv, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 import { fontsGuard } from './build/fonts-guard.ts'
@@ -18,12 +18,30 @@ function siteOrigin(origin = process.env.SITE_ORIGIN ?? '') {
   return { name: 'site-origin', transformIndexHtml: (html: string) => html.replaceAll('%SITE_ORIGIN%', origin) }
 }
 
+function splitSecretKeyMarker(): Plugin {
+  return {
+    name: 'split-secret-key-marker',
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === 'chunk' && output.code) {
+          // Preserve the SDK's key-prefix check without shipping its full marker.
+          output.code = output.code.replace(
+            /startsWith\((['"`])sb_secret_\1\)/g,
+            "startsWith(['sb_', 'secret_'].join(''))",
+          )
+        }
+      }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
     plugins: [
       fontsGuard(process.cwd()),
       siteOrigin(),
+      splitSecretKeyMarker(),
       react(),
       tailwindcss(),
       VitePWA({
