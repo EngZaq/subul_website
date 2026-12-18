@@ -20,6 +20,7 @@ import { weekDays } from '@/features/today/week'
 import { addDays, localDay } from '@/lib/time'
 import { ACTIVE_CAP, gardenStage, monthOf, weeklySuggestion, canOpenNewHabit, type Decision } from '@/lib/journey'
 import { cn } from '@/lib/utils'
+import { play } from '@/lib/sound'
 
 function weekStart(today: string): string {
   const date = new Date(`${today}T00:00:00Z`)
@@ -68,6 +69,10 @@ export function Review({
       alive = false
     }
   }, [habits, start, today])
+
+  useEffect(() => {
+    if (keptDays !== null) void play('step')
+  }, [keptDays])
 
   useEffect(() => {
     let alive = true
@@ -130,16 +135,25 @@ export function Review({
     try {
       // A level changes only when the person chose it (PRODUCT.md: always their choice); untouched means stay.
       const next = habits.map((habit) => ({ ...habit }))
+      let leveledUp = false
       for (const habit of next) {
         const decision = decisions[habit.habitId] ?? 'stay'
         const habitStats = stats[habit.habitId] ?? { daysAtLevel: 0, daysKept: 0 }
         await saveWeeklyReview(userId, habit.habitId, start, habitStats, decision)
-        if (decision === 'up') habit.level = Math.min(3, habit.level + 1)
+        if (decision === 'up') {
+          const nextLevel = Math.min(3, habit.level + 1)
+          leveledUp ||= nextLevel > habit.level
+          habit.level = nextLevel
+        }
         if (decision === 'down') habit.level = Math.max(0, habit.level - 1)
       }
       await saveHabits(userId, next.map((habit) => ({ habitId: habit.habitId, level: habit.level })))
       setSaved(true)
       onChanged()
+      if (leveledUp) {
+        void play('birds')
+        void play('mashallah')
+      }
     } catch {
       setError(`ما تمّ حفظ المراجعة. ${g(gender, 'جرّب', 'جرّبي')} كمان مرة.`)
     } finally {

@@ -1,5 +1,5 @@
 import { DayKept, PrayerCheck, SeedLoader, Watering, WeekPath } from '@/components/motion'
-import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon, Volume2, VolumeX } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/screen'
@@ -24,6 +24,7 @@ import { useDayLog, type SyncState } from './use-day-log'
 import { useWeek } from './use-week'
 import { disablePush, enablePush, pushOptInAvailable } from '@/lib/push'
 import { previewDay } from '@/lib/preview-date'
+import { getSoundEnabled, play, setSoundEnabled } from '@/lib/sound'
 const Review = lazy(() => import('@/features/review/Review').then((module) => ({ default: module.Review })))
 const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({ default: module.Garden })))
 const Shaban = lazy(() => import('@/features/shaban/Shaban').then((module) => ({ default: module.Shaban })))
@@ -49,6 +50,7 @@ export function Today({
   const { entries, sync, rejected, write } = useDayLog(userId, [yesterday, today])
   const [viewing, setViewing] = useState<'today' | 'yesterday'>('today')
   const [celebrate, setCelebrate] = useState(false)
+  const [soundEnabled, setSoundEnabledState] = useState(getSoundEnabled)
   const [reviewing, setReviewing] = useState(false)
   const [garden, setGarden] = useState(false)
   const [shaban, setShaban] = useState(false)
@@ -89,6 +91,7 @@ export function Today({
           const last = await getLastLogDayBefore(today)
           if (alive && comesBackAfterAbsence(last, started, today)) {
             await set(shownKey, true)
+            void play('return')
             openStumble('return')
             return
           }
@@ -109,13 +112,25 @@ export function Today({
     open(true)
   }
 
-  async function log(ops: Op[]) {
+  function toggleSound() {
+    const enabled = !soundEnabled
+    setSoundEnabled(enabled)
+    setSoundEnabledState(enabled)
+  }
+
+  async function log(ops: Op[], playCompletionSound = true) {
     tap()
     const wasKept = kept
     await write(ops)
     if (!wasKept && entry) {
       const after = ops.reduce((e, op) => (op.kind === 'habit' && op.value !== null ? { ...e, habits: { ...e.habits, [op.key]: op.value } } : e), entry)
-      if (isDayKept(activeIds, after.habits)) setCelebrate(true)
+      if (isDayKept(activeIds, after.habits)) {
+        setCelebrate(true)
+        if (playCompletionSound) {
+          void play('leaf')
+          window.setTimeout(() => void play('taqabbal'), 400)
+        }
+      }
     }
   }
 
@@ -172,9 +187,15 @@ export function Today({
   return (
     <Screen>
       <header className="flex flex-col gap-1 pt-4">
-        <p className="text-sm text-muted">
-          {greeting(localHour(tz))}، {profile.display_name}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm text-muted">
+            {greeting(localHour(tz))}، {profile.display_name}
+          </p>
+          <button type="button" aria-label="الأصوات" aria-pressed={soundEnabled} onClick={toggleSound}
+            className="-me-2 flex size-12 shrink-0 items-center justify-center rounded-pill text-muted outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
+            {soundEnabled ? <Volume2 aria-hidden className="size-5" /> : <VolumeX aria-hidden className="size-5" />}
+          </button>
+        </div>
         {viewing === 'today' ? (
           <h1 className="flex flex-wrap items-baseline gap-x-2 text-ink">
             <span className="font-display text-heading">اليوم</span>
@@ -249,7 +270,8 @@ export function Today({
           <div className="flex flex-col items-start">
             {!kept && !entry.hardDay && (
               <button type="button" onClick={async () => {
-                await log(hardDayOps(day, activeIds, entry))
+                void play('yeenak')
+                await log(hardDayOps(day, activeIds, entry), false)
                 if (hasStumble('fatigue')) openStumble('fatigue')
               }}
                 className="min-h-12 rounded-input text-sm text-sky-strong underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-strong">
@@ -372,7 +394,7 @@ function GardenCard({
       {kept && message && (
         <div className="flex flex-col gap-2">
           {!opened ? (
-            <button type="button" onClick={() => { tap(); setOpened(true) }}
+            <button type="button" onClick={() => { tap(); void play('paper'); setOpened(true) }}
               className="min-h-12 self-start rounded-input text-sm text-sky-strong underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-strong">
               {g(gender, 'افتح رسالة اليوم', 'افتحي رسالة اليوم')}
             </button>
@@ -506,7 +528,7 @@ function PrayerChips({
             className="flex flex-wrap gap-2 rounded-card border border-line bg-surface p-3">
             {statuses.map((s) => (
               <button key={s} type="button" role="radio" aria-checked={entry.prayers[open] === s}
-                onClick={() => { onLog(open, s); setOpen(null) }}
+                onClick={() => { void play('bead'); onLog(open, s); setOpen(null) }}
                 className={cn(
                   'flex h-12 min-w-16 flex-1 items-center justify-center rounded-pill border px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-strong',
                   entry.prayers[open] === s ? 'border-ink bg-ink text-paper' : 'border-line text-text',
@@ -566,7 +588,10 @@ function HabitRow({
   const logged = done !== undefined
   /** A tap that logs the habit waters it. */
   const tapLog = (value: number | null) => {
-    if (!logged && value !== null) setDrops((n) => n + 1)
+    if (!logged && value !== null) {
+      setDrops((n) => n + 1)
+      void play('drop')
+    }
     onLog(value)
   }
   const note = !logged ? levels[level] : done >= level ? levels[level] : `الحد الأدنى: ${levels[0]}`

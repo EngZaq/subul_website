@@ -19,6 +19,7 @@ import { addDays, localDay } from '@/lib/time'
 import { daysBetween, gardenStage, keptStats, milestoneReached, monthOf } from '@/lib/journey'
 import { PreviewDateControl } from '@/components/preview-date-control'
 import { previewDay } from '@/lib/preview-date'
+import { play } from '@/lib/sound'
 
 export function Garden({
   userId,
@@ -82,6 +83,10 @@ export function Garden({
   const stats = useMemo(() => keptStats(keptDays, today), [keptDays, today])
   const month = monthOf(previewDay(profile.timezone))
   const milestone = milestoneReached(stats.run) ? milestoneCopy(stats.run, gender) : null
+  useEffect(() => {
+    if (!loading && milestone) void play('thabbit')
+  }, [loading, milestone])
+
   // Progressive reveal: "what changed in you" is asked from Ramadan on, or once answered.
   const askAfter = month === 'ramadan' || month === 'shawwal' || month === 'after' || Boolean(afterSaved)
   const ORDER = ['seed', 'sprout', 'sapling', 'tree', 'fruiting'] as const

@@ -15,6 +15,7 @@ import {
   type WardStats,
 } from '@/lib/data'
 import { localDay } from '@/lib/time'
+import { play } from '@/lib/sound'
 import { drawStoryCard, line1For, type StoryCardData, type StoryGender } from '@/lib/storyCard'
 import { QuickProfile } from '@/features/onboarding/Onboarding'
 import { clearPendingWard, pendingWardSlug, rememberPendingWard } from './pending-ward'
@@ -198,6 +199,7 @@ export function WardPage({
 
   async function shareStoryCard() {
     if (!storyBlob || sharingStory) return
+    void play('share')
     const file = new File([storyBlob], 'subul-ward.png', { type: 'image/png' })
     const files = [file]
     setSharingStory(true)
@@ -237,6 +239,8 @@ export function WardPage({
         if (!latest.completed) throw new Error('Ward completion was not saved')
       }
 
+      void play('rain')
+      window.setTimeout(() => void play('barak'), 600)
       clearPendingWard()
       setContext((current) => ({
         completed: true,

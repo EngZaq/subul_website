@@ -50,7 +50,7 @@ Rules:
 ## Motion
 - Durations: 150ms (tap), 250ms (state), 600ms (celebration). Easing: `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 - Respect `prefers-reduced-motion`: replace movement with fades.
-- Haptics: `navigator.vibrate(10)` on tap where supported. Sound: off by default, opt-in.
+- Haptics: `navigator.vibrate(10)` on tap where supported. Sound: on by default, quiet, natural sounds and short recorded voice only, no music. Mute toggle on Today. Respects the iPhone silent switch.
 
 ## Screen hierarchy: Today (the screen people see 90 times)
 1. Greeting by time of day + name (small, muted).
