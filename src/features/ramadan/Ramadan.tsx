@@ -15,6 +15,8 @@ import {
 import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
 import { isFirstRamadanNight, KHATMA_PAGES, khatmaPagesPerDay } from '@/lib/journey'
+import { PreviewDateControl } from '@/components/preview-date-control'
+import { previewDay } from '@/lib/preview-date'
 
 export function Ramadan({
   userId,
@@ -30,6 +32,7 @@ export function Ramadan({
   onGarden: () => void
 }) {
   const today = localDay(timezone)
+  const seasonDate = previewDay(timezone)
   const [plan, setPlan] = useState<KhatmaPlan | null>(null)
   const [currentPage, setCurrentPage] = useState(0)
   const [remainingDays, setRemainingDays] = useState(30)
@@ -50,7 +53,7 @@ export function Ramadan({
         const [savedPlan, savedNights, letterBody] = await Promise.all([
           getKhatmaPlan(),
           getLastTenNights(),
-          isFirstRamadanNight(today) ? getLetterToSelf() : Promise.resolve(null),
+          isFirstRamadanNight(seasonDate) ? getLetterToSelf() : Promise.resolve(null),
         ])
         if (!alive) return
         setPlan(savedPlan)
@@ -73,7 +76,7 @@ export function Ramadan({
     return () => {
       alive = false
     }
-  }, [today, gender])
+  }, [today, seasonDate, gender])
 
   async function savePlan() {
     setSaving(true)
@@ -122,6 +125,8 @@ export function Ramadan({
           <Title>رمضان</Title>
           <Lede>خطة صغيرة {g(gender, 'تكملها', 'تكمليها')} بهدوء، والعشر الأواخر بخطوة ثابتة.</Lede>
         </header>
+
+        <PreviewDateControl timezone={timezone} />
 
         {error && (
           <div className="flex flex-col gap-3">

@@ -17,6 +17,8 @@ import { g } from '@/lib/gender'
 import { cn } from '@/lib/utils'
 import { addDays, localDay } from '@/lib/time'
 import { daysBetween, gardenStage, keptStats, milestoneReached, monthOf } from '@/lib/journey'
+import { PreviewDateControl } from '@/components/preview-date-control'
+import { previewDay } from '@/lib/preview-date'
 
 export function Garden({
   userId,
@@ -78,7 +80,7 @@ export function Garden({
   }, [habits, from, today, gender])
 
   const stats = useMemo(() => keptStats(keptDays, today), [keptDays, today])
-  const month = monthOf(today)
+  const month = monthOf(previewDay(profile.timezone))
   const milestone = milestoneReached(stats.run) ? milestoneCopy(stats.run, gender) : null
   // Progressive reveal: "what changed in you" is asked from Ramadan on, or once answered.
   const askAfter = month === 'ramadan' || month === 'shawwal' || month === 'after' || Boolean(afterSaved)
@@ -117,6 +119,8 @@ export function Garden({
           </div>
           {keptSet.has(today) && <DayKept trigger={0} size={80} className="shrink-0" />}
         </header>
+
+        <PreviewDateControl timezone={profile.timezone} />
 
         {error && (
           <div className="flex flex-col gap-3">

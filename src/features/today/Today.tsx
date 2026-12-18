@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronLeft, Clock, CloudOff, Minus, Moon } from 'lu
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/screen'
+import { PreviewDateControl } from '@/components/preview-date-control'
 import { HabitEmptyState } from '@/components/habit-empty-state'
 import { WardBanner } from '@/features/wards/WardBanner'
 import { PRAYER_NAMES } from '@/features/onboarding/Onboarding'
@@ -22,6 +23,7 @@ import { greeting, habitsLeft } from './copy'
 import { useDayLog, type SyncState } from './use-day-log'
 import { useWeek } from './use-week'
 import { disablePush, enablePush, pushOptInAvailable } from '@/lib/push'
+import { previewDay } from '@/lib/preview-date'
 const Review = lazy(() => import('@/features/review/Review').then((module) => ({ default: module.Review })))
 const Garden = lazy(() => import('@/features/garden/Garden').then((module) => ({ default: module.Garden })))
 const Shaban = lazy(() => import('@/features/shaban/Shaban').then((module) => ({ default: module.Shaban })))
@@ -41,6 +43,7 @@ export function Today({
 }) {
   const tz = profile.timezone
   const today = localDay(tz)
+  const seasonDate = previewDay(tz)
   const yesterday = addDays(today, -1)
   const started = habits.map((h) => h.startedOn).sort()[0] ?? today
   const { entries, sync, rejected, write } = useDayLog(userId, [yesterday, today])
@@ -184,9 +187,9 @@ export function Today({
             <span className="num text-day leading-none">{Math.max(1, journey - 1)}</span>
           </h1>
         )}
-        {viewing === 'today' && daysToRamadan(today) > 0 && (
+        {viewing === 'today' && daysToRamadan(seasonDate) > 0 && (
           <p className="text-sm text-muted">
-            باقي على رمضان <span className="num">{daysToRamadan(today)}</span> يوم
+            باقي على رمضان <span className="num">{daysToRamadan(seasonDate)}</span> يوم
           </p>
         )}
         {viewing === 'yesterday' && <p className="text-sm text-muted">تسجيل أمس مفتوح لحد الظهر.</p>}
@@ -195,6 +198,8 @@ export function Today({
       {viewing === 'today' && <WardBanner />}
 
       {viewing === 'today' && week && <WeekPath {...week} play={false} className="mt-3" />}
+
+      <PreviewDateControl timezone={tz} />
 
       {!entry || (!absenceChecked && !stumble.failed) ? (
         <SeedLoader label="عم نحمّل يومك" className="self-center py-8" />
@@ -271,8 +276,8 @@ export function Today({
                 {(stumble.messages?.length ?? 0) > 0 && <MoreRow onClick={() => openStumble()}>إذا تعثّرت</MoreRow>}
                 <MoreRow onClick={() => leaveFor(setReviewing)}>مراجعة الأسبوع</MoreRow>
                 <MoreRow onClick={() => leaveFor(setGarden)}>حديقتي وتقدّمي</MoreRow>
-                {monthOf(today) === 'shaban' && <MoreRow onClick={() => leaveFor(setShaban)}>ميزات شعبان والقرآن</MoreRow>}
-                {(monthOf(today) === 'ramadan' || monthOf(today) === 'shawwal') && (
+                {monthOf(seasonDate) === 'shaban' && <MoreRow onClick={() => leaveFor(setShaban)}>ميزات شعبان والقرآن</MoreRow>}
+                {(monthOf(seasonDate) === 'ramadan' || monthOf(seasonDate) === 'shawwal') && (
                   <MoreRow onClick={() => leaveFor(setRamadan)}>وضع رمضان</MoreRow>
                 )}
                 {pushOptInAvailable() && pushState !== 'enabled' && pushState !== 'denied' && (

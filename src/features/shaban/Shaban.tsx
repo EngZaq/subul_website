@@ -16,6 +16,7 @@ import {
 } from '@/lib/data'
 import { g } from '@/lib/gender'
 import { addDays, localDay } from '@/lib/time'
+import { PreviewDateControl } from '@/components/preview-date-control'
 
 function mondayOf(day: string): string {
   const date = new Date(`${day}T00:00:00Z`)
@@ -106,6 +107,8 @@ export function Shaban({
           <Title>شعبان</Title>
           <Lede>نحافظ ونكبر بثبات، مع غيرنا بدون مقارنة بالأسماء.</Lede>
         </header>
+
+        <PreviewDateControl timezone={timezone} />
 
         {error && (
           <div className="flex flex-col gap-3">
